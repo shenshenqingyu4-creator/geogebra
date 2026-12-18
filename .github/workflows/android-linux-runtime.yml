@@ -7,6 +7,7 @@ on:
       - android-port/classic5-ui-preservation
     paths:
       - "android-linux-runtime/**"
+      - "android-host/**"
       - ".github/workflows/android-linux-runtime.yml"
 
 permissions:
@@ -171,6 +172,9 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
       - name: Install Android build platform
