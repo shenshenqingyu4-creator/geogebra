@@ -5,18 +5,20 @@ application unchanged. The only files under `source/` changed by this port
 are Gradle dependency/variant declarations needed to resolve Linux AArch64
 native artifacts.
 
-The Linux ARM64 GIAC JNI build uses the upstream CMake target. The workflow
-selects the runner's AArch64 static GMP and MPFR archives by rewriting only the
-temporary checkout's CMake library path from the upstream x86-64 directory to
-`src/jni/prebuilt/linux/arm64`. It also defines `SIZEOF_LONG=8` for the
-LP64 Linux ABI. The resulting library is named `libjavagiac64.so`, matching
-Classic 5's existing Linux native-library loader.
+The Linux ARM64 GIAC JNI build uses the upstream CMake target and the distro's
+glibc shared GMP/MPFR libraries. The upstream static archives are not built
+with PIC and cannot be linked into the JNI shared object; the workflow patches
+only its temporary GIAC checkout to link `mpfr` and `gmp` dynamically. It
+also defines `SIZEOF_LONG=8` for the LP64 Linux ABI. The resulting library is
+named `libjavagiac64.so`, matching Classic 5's existing Linux native-library
+loader. The Ubuntu rootfs includes the corresponding `libmpfr6` and
+`libgmp10` runtime packages.
 
-The Ubuntu rootfs build uses a non-recursive bind of `/dev` and a `/proc`
-mount only while configuring packages and running the AWT smoke test. Both
-mounts are removed and verified absent before the rootfs is archived. This is
-important: archiving a still-mounted host `/sys` or `/dev` would copy host
-kernel state into the Linux image and produce an invalid, non-portable rootfs.
+The Ubuntu rootfs build mounts only `/proc` while configuring packages and
+running the AWT smoke test. It uses debootstrap's guest device nodes rather
+than binding host `/dev`. The `/proc` mount is lazily detached and verified
+absent before the rootfs is archived. This prevents host kernel state or
+device mounts from leaking into the distributable Linux image.
 
 The rootfs includes `xkb-data` and creates `/tmp/.X11-unix` for the planned
 in-process Android X server. The Android server can use the rootfs `tmp`

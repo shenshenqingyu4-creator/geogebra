@@ -17,11 +17,19 @@ sudo cp /etc/resolv.conf "$ROOT/etc/resolv.conf"
 # Mount the host pseudo-filesystems for chroot package configuration, then
 # unmount them before creating the distributable rootfs archive.
 cleanup_chroot_mounts() {
-  sudo umount "$ROOT/dev" 2>/dev/null || true
-  sudo umount "$ROOT/proc" 2>/dev/null || true
+  sudo umount -l "$ROOT/proc" 2>/dev/null || true
 }
+# debootstrap creates the standard device nodes; do not bind the host /dev
+# into the guest, so no host mount can leak into the distributable archive.
+for spec in "null 1 3" "zero 1 5" "random 1 8" "urandom 1 9" "tty 5 0"; do
+  set -- $spec
+  if [ ! -e "$ROOT/dev/$1" ]; then
+    sudo mknod -m 666 "$ROOT/dev/$1" c "$2" "$3"
+  fi
+done
+sudo mkdir -p "$ROOT/dev/pts" "$ROOT/dev/shm"
+sudo chmod 1777 "$ROOT/dev/shm"
 sudo mount -t proc proc "$ROOT/proc"
-sudo mount --bind /dev "$ROOT/dev"
 trap cleanup_chroot_mounts EXIT
 
 sudo tee "$ROOT/etc/apt/sources.list.d/ubuntu.sources" >/dev/null <<'SOURCES'
@@ -44,7 +52,7 @@ sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install 
   libx11-6 libxext6 libxrender1 libxtst6 libxi6 libxrandr2 \
   libxinerama1 libxcursor1 libxfixes3 libxkbcommon0 \
   libgl1 libegl1 libgbm1 mesa-vulkan-drivers \
-  libasound2t64 fontconfig fonts-noto-core fonts-noto-cjk \
+  libasound2t64 libgmp10 libmpfr6 fontconfig fonts-noto-core fonts-noto-cjk \
   procps iproute2 xkb-data
 
 # GeoGebra's desktop UI must render CJK labels and accept Chinese input.

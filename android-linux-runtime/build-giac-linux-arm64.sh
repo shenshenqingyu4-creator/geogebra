@@ -10,15 +10,20 @@ sudo apt-get install -y build-essential cmake ninja-build libgmp-dev libmpfr-dev
 # The upstream CMake build already builds the exact SWIG JNI wrapper used by
 # Classic 5. Select the host's ARM64 static GMP/MPFR archives explicitly;
 # do not reuse the Android/Bionic AAR in this glibc Linux JVM.
-mkdir -p src/jni/prebuilt/linux/arm64
-ln -sf /usr/lib/aarch64-linux-gnu/libgmp.a src/jni/prebuilt/linux/arm64/libgmp.a
-ln -sf /usr/lib/aarch64-linux-gnu/libmpfr.a src/jni/prebuilt/linux/arm64/libmpfr.a
-
 python3 - <<'PY'
 from pathlib import Path
 p = Path("CMakeLists.txt")
 s = p.read_text()
-s = s.replace("linux/x86-64/", "linux/arm64/")
+# Ubuntu's distro static GMP archive is not PIC, so a shared JNI library
+# cannot safely absorb it. Link the matching glibc shared libraries instead.
+s = s.replace(
+    "find_static_library(gmp GMP_STATIC ${PREBUILT_DIR}/linux/x86-64/)",
+    "set(GMP_STATIC gmp)"
+)
+s = s.replace(
+    "find_static_library(mpfr MPFR_STATIC ${PREBUILT_DIR}/linux/x86-64/)",
+    "set(MPFR_STATIC mpfr)"
+)
 s = s.replace("-DSIZEOF_VOID_P=8", "-DSIZEOF_VOID_P=8 -DSIZEOF_LONG=8")
 p.write_text(s)
 PY
@@ -33,6 +38,8 @@ test -s "$NATIVE_SO"
 install -m 0755 "$NATIVE_SO" "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so"
 file "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so"
 readelf -h "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so"
-readelf -d "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so"
+readelf -d "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so" | tee "$GITHUB_WORKSPACE/giac-linux-arm64-output/DYNAMIC-NEEDED.txt"
+grep -q 'libmpfr.so' "$GITHUB_WORKSPACE/giac-linux-arm64-output/DYNAMIC-NEEDED.txt"
+grep -q 'libgmp.so' "$GITHUB_WORKSPACE/giac-linux-arm64-output/DYNAMIC-NEEDED.txt"
 readelf -Ws "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so" | grep -q Java_javagiac
 sha256sum "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so" > "$GITHUB_WORKSPACE/giac-linux-arm64-output/SHA256SUMS"
