@@ -122,7 +122,6 @@ public final class EmbeddedLinuxRuntime {
         ProcessBuilder builder = new ProcessBuilder(command);
         builder.directory(runtimeDir);
         builder.redirectErrorStream(true);
-        builder.environment().put("TMPDIR", "/tmp");
         return builder.start();
     }
 
@@ -130,6 +129,8 @@ public final class EmbeddedLinuxRuntime {
             throws IOException, ErrnoException {
         TarArchiveEntry entry;
         byte[] buffer = new byte[64 * 1024];
+        List<Path> directories = new ArrayList<>();
+        List<Integer> directoryModes = new ArrayList<>();
         while ((entry = tar.getNextTarEntry()) != null) {
             Path target = root.resolve(entry.getName()).normalize();
             if (!target.startsWith(root)) {
@@ -138,6 +139,8 @@ public final class EmbeddedLinuxRuntime {
             File file = target.toFile();
             if (entry.isDirectory()) {
                 Files.createDirectories(target);
+                directories.add(target);
+                directoryModes.add(entry.getMode() & 0777);
                 continue;
             }
             Files.createDirectories(target.getParent());
@@ -158,6 +161,12 @@ public final class EmbeddedLinuxRuntime {
             }
             int mode = entry.getMode() & 0777;
             if (mode != 0) Os.chmod(file.getAbsolutePath(), mode);
+        }
+        // Apply directory permissions after extraction; applying restrictive
+        // modes earlier can prevent writing later archive entries.
+        for (int i = directories.size() - 1; i >= 0; i--) {
+            int mode = directoryModes.get(i);
+            if (mode != 0) Os.chmod(directories.get(i).toString(), mode);
         }
     }
 
