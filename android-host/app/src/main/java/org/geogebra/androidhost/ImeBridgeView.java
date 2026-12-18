@@ -7,7 +7,6 @@ import android.view.inputmethod.BaseInputConnection;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputConnection;
 import android.view.inputmethod.InputMethodManager;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputType;
 
 /**
@@ -18,6 +17,7 @@ public final class ImeBridgeView extends View {
     public interface Sink {
         void onCommitText(CharSequence text);
         void onComposingText(CharSequence text);
+        void onFinishComposingText();
         void onDelete(int beforeLength, int afterLength);
         void onKey(int keyCode, int action, int metaState);
     }
@@ -75,6 +75,18 @@ public final class ImeBridgeView extends View {
 
             @Override
             public boolean finishComposingText() {
+                if (sink != null) sink.onFinishComposingText();
+                return true;
+            }
+
+            @Override
+            public boolean setComposingRegion(int start, int end) {
+                return super.setComposingRegion(start, end);
+            }
+
+            @Override
+            public boolean deleteSurroundingTextInCodePoints(int beforeLength, int afterLength) {
+                if (sink != null) sink.onDelete(beforeLength, afterLength);
                 return true;
             }
 
