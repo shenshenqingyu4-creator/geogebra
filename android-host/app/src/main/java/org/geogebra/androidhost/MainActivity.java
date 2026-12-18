@@ -35,7 +35,7 @@ public final class MainActivity extends Activity {
         root.setBackgroundColor(0xff202124);
 
         TextView status = new TextView(this);
-        status.setText("GeoGebra Classic 5 · Android host prototype\nDesktop runtime/display bridge not connected");
+        status.setText("GeoGebra Classic 5 · Android host prototype\nDesktop runtime/display bridge not connected\nGIAC JNI: checking…");
         status.setTextColor(0xffeeeeee);
         status.setTextSize(16);
         status.setPadding(24, 24, 24, 24);
@@ -51,5 +51,14 @@ public final class MainActivity extends Activity {
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(root);
+
+        // Probe the ARM64 GIAC library off the UI thread. This verifies only
+        // JNI loading/evaluation; it does not launch the desktop application.
+        new Thread(() -> {
+            String result = GiacRuntimeProbe.evaluateOnePlusOne();
+            runOnUiThread(() -> status.setText(
+                    "GeoGebra Classic 5 · Android host prototype\n"
+                    + "Desktop runtime/display bridge not connected\n" + result));
+        }, "giac-runtime-probe").start();
     }
 }
