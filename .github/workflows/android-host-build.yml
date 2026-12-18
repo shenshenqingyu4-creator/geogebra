@@ -19,53 +19,51 @@ concurrency:
 jobs:
   build-host:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.9"
-      - name: Check out pinned Termux:X11 Surface library
+      - name: Check out pinned Termux:X11 Surface server
         uses: actions/checkout@v4
         with:
           repository: termux/termux-x11
           ref: 707567901d8412f68eacef384b918fcb609d7dc8
           path: termux-x11
           submodules: recursive
-      - name: Install Android SDK and X11 build tools
-        uses: android-actions/setup-android@v3
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
         with:
           packages: "platforms;android-34 build-tools;34.0.0 ndk;29.0.14206865 cmake;3.22.1"
-      - name: Build embedded Surface-backed X11 library
-        working-directory: termux-x11
+      - name: Install X server build tools
         run: |
           sudo apt-get update
           sudo apt-get install -y bison flex python3 patch pkg-config ninja-build
-          # BuildConfig.APPLICATION_ID is used as the explicit broadcast target.
-          sed -i 's/def hostApplicationId = hostProject.android.defaultConfig.applicationId ?: hostProject.android.namespace/def hostApplicationId = "org.geogebra.androidhost"/' lorie/build.gradle
+      - name: Build embedded X11 Surface library for GeoGebra package ID
+        working-directory: termux-x11
+        run: |
           chmod +x gradlew
+          sed -i 's/def hostApplicationId = hostProject.android.defaultConfig.applicationId ?: hostProject.android.namespace/def hostApplicationId = "org.geogebra.androidhost"/' lorie/build.gradle
           ./gradlew --no-daemon :lorie:bundleDebugAar
-          mkdir -p "$GITHUB_WORKSPACE/android-host/app/libs"
           aar=$(find lorie/build/outputs/aar -name '*.aar' -print -quit)
           test -n "$aar"
+          mkdir -p "$GITHUB_WORKSPACE/android-host/app/libs"
           install -m 0644 "$aar" "$GITHUB_WORKSPACE/android-host/app/libs/lorie-surface-x11-arm64.aar"
-      - name: Build standalone Android host prototype
+      - name: Build standalone Android host with embedded Linux and X11
         working-directory: android-host
-        run: gradle --no-daemon :app:assembleDebug
-      - name: Verify GIAC ARM64 library is packaged
+        run: |
+          gradle --no-daemon :app:assembleDebug
+      - name: Verify embedded runtime, X11 and GIAC libraries are packaged
         working-directory: android-host
         run: |
           apk="app/build/outputs/apk/debug/app-debug.apk"
           unzip -l "$apk" | tee apk-contents.txt
           grep -q "lib/arm64-v8a/libjavagiac.so" apk-contents.txt
-
-      - name: Upload debug APK
+          grep -q "lib/arm64-v8a/libXlorie.so" apk-contents.txt
+      - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
-          name: geogebra-classic5-android-host-prototype
+          name: geogebra-classic5-android-standalone-x11-prototype
           path: android-host/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
