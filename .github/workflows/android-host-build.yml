@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-host-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-host:
     runs-on: ubuntu-24.04
