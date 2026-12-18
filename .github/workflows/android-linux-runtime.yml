@@ -287,6 +287,7 @@ jobs:
           # Lorie's BuildConfig.APPLICATION_ID and native broadcast target must
           # be the embedding GeoGebra package, not Termux:X11's standalone ID.
           sed -i 's/def hostApplicationId = hostProject.android.defaultConfig.applicationId ?: hostProject.android.namespace/def hostApplicationId = "org.geogebra.androidhost"/' lorie/build.gradle
+          bash "$GITHUB_WORKSPACE/android-host/patch-termux-x11-standalone.sh" "$GITHUB_WORKSPACE/termux-x11"
           ./gradlew --no-daemon :lorie-app:assembleDefaultDebug :lorie:bundleDebugAar
       - name: Verify ARM64 Surface-backed X server library
         working-directory: termux-x11
