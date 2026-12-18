@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.util.Log;
 
 import com.termux.x11.MainActivity;
+import com.termux.x11.LorieView;
 
 import java.io.File;
 
@@ -15,10 +16,12 @@ public final class GeoGebraActivity extends MainActivity {
     private static final String TAG = "GeoGebraClassic5";
     private volatile Process desktopProcess;
     private volatile Process awtSmokeProcess;
+    private LorieView x11View;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        x11View = getLorieView();
         Thread bootstrap = new Thread(this::startDesktop, "geogebra-linux-bootstrap");
         bootstrap.start();
     }
@@ -89,7 +92,8 @@ public final class GeoGebraActivity extends MainActivity {
                 throw new IllegalStateException("Embedded X11 process exited before Android connected; "
                         + EmbeddedX11Server.readLogTail(this));
             }
-            if (getLorieView() != null && getLorieView().connected()) {
+            LorieView view = x11View;
+            if (view != null && view.connected()) {
                 Log.i(TAG, "Android LorieView connected to the embedded X11 server.");
                 return;
             }
