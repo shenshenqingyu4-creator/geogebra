@@ -35,6 +35,8 @@ sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install 
   libasound2t64 fontconfig fonts-noto-core fonts-noto-cjk \
   procps iproute2
 
+# GeoGebra's desktop UI must render CJK labels and accept Chinese input.
+sudo chroot "$ROOT" /bin/sh -c "sed -i 's/^# zh_CN.UTF-8 UTF-8/zh_CN.UTF-8 UTF-8/' /etc/locale.gen && locale-gen zh_CN.UTF-8"
 sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get clean
 sudo rm -rf "$ROOT/var/lib/apt/lists/"* "$ROOT/var/cache/apt/archives/"*
 sudo rm -f "$ROOT/usr/sbin/policy-rc.d" "$ROOT/etc/resolv.conf"
