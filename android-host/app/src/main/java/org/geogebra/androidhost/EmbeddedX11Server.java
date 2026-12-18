@@ -15,7 +15,6 @@ import java.io.IOException;
  */
 public final class EmbeddedX11Server {
     private static final String TAG = "GeoGebraX11";
-    private static final class CmdEntryPointName { static final String VALUE = "com.termux.x11.CmdEntryPoint"; }
     private static Process serverProcess;
 
     private EmbeddedX11Server() {}
@@ -65,7 +64,7 @@ public final class EmbeddedX11Server {
             throw new IOException("Cannot clear previous embedded X11 log: " + serverLog);
         }
         builder.redirectOutput(serverLog);
-        Log.i(TAG, "Launching app_process with class " + CmdEntryPointName.VALUE
+        Log.i(TAG, "Launching app_process with class " + "com.termux.x11.CmdEntryPoint"
                 + " and display :0; APK=" + apk.getAbsolutePath());
         serverProcess = builder.start();
         final File logFile = new File(context.getFilesDir(), "geogebra-x11.log");
