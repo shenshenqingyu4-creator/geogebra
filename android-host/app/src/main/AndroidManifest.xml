@@ -7,9 +7,12 @@
         <!-- The original Termux:X11 Activity is replaced by this subclass so its
              LorieView resolves the current Activity while retaining its native
              Surface, pointer, hardware-keyboard and IME implementation. -->
-        <activity
-            android:name="com.termux.x11.MainActivity"
-            tools:node="remove" />
+        <activity android:name="com.termux.x11.MainActivity">
+            <intent-filter tools:node="remove">
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
         <activity
             android:name=".GeoGebraActivity"
             android:configChanges="keyboard|keyboardHidden|orientation|screenSize|smallestScreenSize|uiMode|density|locale|layoutDirection"
