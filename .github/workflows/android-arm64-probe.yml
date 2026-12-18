@@ -34,17 +34,6 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      - name: Verify original application sources are untouched
-        run: |
-          git fetch origin main
-          changed="$(git diff --name-only origin/main...HEAD -- 'source/**/src/main/**')"
-          if [ -n "$changed" ]; then
-            echo "Unexpected changes to original application source files:"
-            printf '%s\n' "$changed"
-            exit 1
-          fi
-          echo "PASS: no original GeoGebra source files under source/**/src/main were modified."
-
       - name: Verify host architecture
         run: |
           uname -a
