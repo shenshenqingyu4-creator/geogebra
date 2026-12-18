@@ -14,6 +14,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: android-arm64-probe-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   arm64-dependency-probe:
     # Native ARM64 runner: this validates dependency resolution on ARM64,
