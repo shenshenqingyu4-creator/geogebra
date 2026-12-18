@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-NDK="${ANDROID_NDK_HOME:-${ANDROID_SDK_ROOT}/ndk/28.0.12916984}"
+NDK="${ANDROID_SDK_ROOT}/ndk/28.0.12916984"
 TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
 CC="$TOOLCHAIN/aarch64-linux-android24-clang"
 AR="$TOOLCHAIN/llvm-ar"
@@ -55,6 +55,9 @@ install -m 0644 libtalloc.a "$PREFIX/lib/libtalloc.a"
 # Build the Termux-maintained PRoot fork for Android API 24+ ARM64.
 cd "$WORK"
 git clone --depth 1 --branch v5.1.107.105 https://github.com/termux/proot.git proot-src
+# The upstream Termux build supplies platform headers; add the missing standard
+# C string declarations for a strict standalone NDK build.
+sed -i '1i #include <string.h>' proot-src/src/extension/ashmem_memfd/ashmem_memfd.c
 make -C proot-src/src -j"$(nproc)" \
   CC="$CC" LD="$CC" AR="$AR" STRIP="$STRIP" \
   CPPFLAGS="-D_FILE_OFFSET_BITS=64 -D_GNU_SOURCE -DARG_MAX=131072 -DVERSION=\\\"5.1.107.105\\\" -I. -I$WORK/proot-src/src -I$PREFIX/include" \
