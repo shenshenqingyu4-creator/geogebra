@@ -87,6 +87,13 @@ jobs:
             curl -fIL "$base/$artifact" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
           done
 
+      - name: Probe Linux ARM64 GIAC native classifier
+        shell: bash
+        run: |
+          url="https://repo1.maven.org/maven2/fr/ujf-grenoble/javagiac/70523/javagiac-70523-natives-linux-aarch64.jar"
+          echo "### $url" >> "$GITHUB_STEP_SUMMARY"
+          curl -fIL "$url" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+
       - name: Inspect resolved javagiac Java wrapper
         shell: bash
         run: |
