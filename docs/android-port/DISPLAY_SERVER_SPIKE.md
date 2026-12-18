@@ -86,3 +86,36 @@ Do not call the project “GPU accelerated” merely because the final Android s
 - GeoGebra 3D JOGL context and renderer path.
 
 A successful prototype must report actual GL vendor, renderer, and version from the GeoGebra 3D context, not only from Android EGL.
+
+
+## Follow-up source audit: canonical upstream revision
+
+The canonical upstream repository was inspected at Termux:X11 commit `707567901d8412f68eacef384b918fcb609d7dc8`. This corrects and narrows the earlier downstream-fork observations above.
+
+### Actual upstream packaging and process model
+
+- The Android module is named `:lorie`, is an Android **library**, and the shipped application module `:lorie-app` depends on it.
+- `LorieView` is not an isolated reusable widget. It extends `FrameLayout`, implements the project's `InputStub`, and directly references `MainActivity`, preferences, and app-specific input classes.
+- The JNI library is built as `libXlorie.so`. The CMake build compiles substantial X.Org server code (including the X server GLX protocol implementation) and the Android EGL/GLES renderer into this shared library. It is not simply a Java SurfaceView that connects to an arbitrary standalone X server.
+- `LorieView` creates per-view native state and connects to an Xlorie server endpoint on loopback TCP port `PORT`. The X server side is launched through the Termux companion package and loader infrastructure.
+- The upstream README explicitly requires **both** the Android APK and a companion Termux package from the Termux graphical repository. It does not describe a self-contained one-APK deployment.
+- The `:shell-loader` module is an Android/Termux package bootstrap and compatibility loader. It is not a generic glibc dynamic loader for running an arbitrary Linux JRE.
+- The Android module derives the host application ID, builds app-specific AIDL headers, and assumes the Termux package identity. Simply adding `:lorie` as a Gradle dependency to GeoGebra will not produce a working embedded X server.
+
+### GPU/GLX boundary
+
+The renderer source creates an EGL context on the Android native window and uses GLES to composite X server buffers to the Surface. The X server CMake recipe also compiles the X.Org GLX protocol implementation and links GLESv2 into `libXlorie.so`.
+
+These facts are promising but do **not** prove that a Linux JOGL client can create a direct, hardware-accelerated GLX context. In particular, the source audit does not establish the availability of a compatible GLX client library, a direct-rendering/DRI driver path, or the exact GLX visual/configuration semantics required by JOGL. The renderer's GLES context is the Android-side compositor context; it must not be confused with GeoGebra's own JOGL context.
+
+### Revised decision
+
+Treat upstream Termux:X11 as a **source donor and protocol/renderer reference**, not as a ready-to-embed dependency. A standalone GeoGebra APK would need a dedicated extraction/fork project that:
+1. Removes the Termux companion-package and shell-loader assumptions.
+2. Replaces app-specific `MainActivity` and preference references with a small host interface owned by the GeoGebra Android Activity.
+3. Packages and launches the X server code entirely inside the GeoGebra app sandbox.
+4. Reworks endpoint discovery and lifecycle so the local server is started/stopped by the same APK, with no external package or Termux paths.
+5. Preserves the upstream GPL-3.0 obligations for any distributed derivative and audits the licenses of all submodules and patches.
+6. Proves AWT/X11 and JOGL/GLX compatibility independently on the target ARM64 device.
+
+The previous topology diagram should therefore be read as a conceptual target, not as a description of Termux:X11's exact upstream implementation.
