@@ -36,6 +36,10 @@ public final class GeoGebraActivity extends MainActivity {
             Process x11 = EmbeddedX11Server.start(this, rootfs, sharedTmp);
             EmbeddedX11Server.awaitDisplay(sharedTmp, x11, 45_000);
 
+            // X0 is only the Unix socket endpoint. It does not mean the Android
+            // LorieView has received the Binder connection or its Surface.
+            awaitX11ClientConnection(x11, 45_000);
+
             Process smoke = runtime.launchAwtSmoke(":0", sharedTmp);
             awtSmokeProcess = smoke;
             if (!smoke.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) {
@@ -72,6 +76,27 @@ public final class GeoGebraActivity extends MainActivity {
             if (process != null) process.destroy();
             EmbeddedX11Server.stop();
         }
+    }
+
+    private void awaitX11ClientConnection(Process x11, long timeoutMillis)
+            throws Exception {
+        long deadline = android.os.SystemClock.uptimeMillis() + timeoutMillis;
+        while (android.os.SystemClock.uptimeMillis() < deadline) {
+            if (isFinishing()) {
+                throw new IllegalStateException("GeoGebra Activity is finishing during X11 startup");
+            }
+            if (!x11.isAlive()) {
+                throw new IllegalStateException("Embedded X11 process exited before Android connected; "
+                        + EmbeddedX11Server.readLogTail(this));
+            }
+            if (getLorieView() != null && getLorieView().connected()) {
+                Log.i(TAG, "Android LorieView connected to the embedded X11 server.");
+                return;
+            }
+            Thread.sleep(100);
+        }
+        throw new java.io.IOException("X11 socket exists, but Android LorieView did not connect "
+                + "within " + timeoutMillis + " ms. " + EmbeddedX11Server.readLogTail(this));
     }
 
     @Override
