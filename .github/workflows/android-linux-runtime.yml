@@ -35,3 +35,24 @@ jobs:
             ${{ runner.temp }}/ubuntu-noble-arm64-rootfs.tar.zst.sha256
           if-no-files-found: error
           compression-level: 0
+
+  build-giac-linux-arm64:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out GeoGebra GIAC native source
+        uses: actions/checkout@v4
+        with:
+          repository: geogebra/giac
+          path: giac-src
+      - name: Build glibc Linux ARM64 GIAC JNI library
+        run: |
+          chmod +x android-linux-runtime/build-giac-linux-arm64.sh
+          android-linux-runtime/build-giac-linux-arm64.sh "$GITHUB_WORKSPACE/giac-src"
+      - name: Upload Linux ARM64 GIAC JNI library
+        uses: actions/upload-artifact@v4
+        with:
+          name: javagiac-linux-arm64
+          path: giac-linux-arm64-output/*
+          if-no-files-found: error
