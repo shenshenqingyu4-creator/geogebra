@@ -82,10 +82,11 @@ that the CAS initializes correctly on the target tablet. The AAR's
 `classes.jar` is only 22 bytes, so the Java wrapper remains a separate
 artifact/API concern.
 
-The Android host now declares the GIAC AAR and the matching
-`fr.ujf-grenoble:javagiac:70523` Java artifact as an integration experiment.
-The APK build must verify both Maven resolution and native packaging before
-this is treated as a working CAS integration.
+The Android host declares the GIAC AAR and compiles the exact SWIG Java wrapper
+sources from `source/shared/giac-jni`. The host APK build verifies AAR
+resolution and ARM64 native packaging. This only validates the Android-side
+candidate; the Linux desktop runtime requires a separately built glibc
+`libjavagiac64.so`.
 
 
 ## Verified Linux ARM64 JOGL/GlueGen artifacts
@@ -133,7 +134,7 @@ validated; no successful combined Linux runtime artifact is claimed yet.
 
 ## Android X11 display-server investigation
 
-Two source-level candidates were inspected:
+Three source-level candidates were inspected:
 
 - `termux/termux-x11` is a real Android NDK/Xorg server. Its `LorieView`
   renders the X server output through an Android `SurfaceView`/OpenGL path and
@@ -146,7 +147,54 @@ Two source-level candidates were inspected:
 - `N-Olbert/TouchX11` is MIT-licensed and has an Android frontend, but its own
   README documents missing X11 extensions and performance limitations. It is
   not a suitable default for a full-featured GeoGebra desktop workload.
+- The Termux:X11 implementation is not merely a remote display client: the
+  `lorie` Android library builds the X server and its Surface renderer into
+  `libXlorie.so`. `LorieView` exposes native mouse, key, text, touch, resize,
+  cursor, and Surface lifecycle entry points. Its Xorg sources and Android
+  JNI renderer are therefore a concrete candidate for reuse inside this APK.
+  The upstream project is GPL-3.0 and has many native Git submodules. Its
+  standard product still expects a companion Termux package, so the required
+  work is to call the in-process server API directly and provide the X client
+  transport to PRoot without installing that package.
+- A pinned upstream revision
+  `707567901d8412f68eacef384b918fcb609d7dc8` is now used by a CI build probe.
+  The probe builds its Android app and verifies the ARM64
+  `lib/arm64-v8a/libXlorie.so` payload. This is a native build feasibility
+  check only; it does not yet mean the Lorie library is integrated into the
+  GeoGebra host Activity or that the Linux JVM can connect to it.
 
 The next display-layer implementation should be based on an embedded Android
 Surface-backed X server, not a separate X server APK, VNC, or a redesigned
 GeoGebra canvas. The original desktop application remains a Linux JVM process.
+
+
+## Main-program preservation audit (2026-12-18)
+
+A GitHub compare against `main` confirms that no GeoGebra application Java
+source under `source/**/src/main/**` was changed. The only changes under
+`source/` are Gradle build-logic and desktop dependency configuration for
+Linux AArch64 native classifiers. The Classic 5 entry point, Swing/AWT UI,
+tools, menus, and application behavior remain upstream code. The Android host
+and Linux runtime are separate layers.
+
+## Latest runtime implementation notes (2026-12-18)
+
+- The Android host now checks for the standalone runtime assets and installs
+  the compressed Linux ARM64 rootfs into app-private storage on first launch.
+- The tar extractor preserves file and directory permissions; directory modes
+  are applied after extraction so restrictive modes cannot interrupt unpacking.
+- The rootfs build installs OpenJDK 17 JDK, not only the JRE, because its
+  Swing/AWT smoke test compiles a small Java source file inside the ARM64
+  guest. The build mounts `/proc`, `/dev`, and `/sys` for chroot package
+  configuration and removes those mounts before creating the archive.
+- Android ARM64 PRoot has compiled successfully. The host APK has compiled
+  successfully in earlier CI runs. The latest rootfs and Linux GIAC build
+  attempts are being rerun after build-script corrections.
+- The embedded X11 probe is independent of the Linux/GIAC jobs. Its success
+  would prove that the upstream Surface-backed X server builds for Android
+  ARM64, not that it has been connected to the original GeoGebra desktop
+  process.
+
+The final standalone APK remains blocked on completing and testing the
+X11-to-PRoot X client transport, the Linux ARM64 GIAC build, and real-device
+Swing/AWT window rendering. No final working APK is claimed at this stage.
