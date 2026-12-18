@@ -12,6 +12,13 @@ sudo rm -rf "$ROOT"
 sudo mkdir -p "$ROOT"
 sudo debootstrap --arch="$ARCH" --variant=minbase "$SUITE" "$ROOT" "$MIRROR"
 sudo cp /etc/resolv.conf "$ROOT/etc/resolv.conf"
+sudo tee "$ROOT/etc/apt/sources.list.d/ubuntu.sources" >/dev/null <<'SOURCES'
+Types: deb
+URIs: https://ports.ubuntu.com/ubuntu-ports
+Suites: noble noble-updates noble-backports noble-security
+Components: main universe restricted multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+SOURCES
 sudo install -m 0755 /dev/stdin "$ROOT/usr/sbin/policy-rc.d" <<'POLICY'
 #!/bin/sh
 exit 101
