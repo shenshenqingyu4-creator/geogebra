@@ -86,3 +86,19 @@ The desktop build currently declares Linux AArch64 JOGL and GlueGen, but its GIA
 ## Go/no-go criteria
 
 Do not start packaging the full desktop application until the Java 25 Swing smoke test passes with the embedded display server on a real Android 16 ARM64 device. If the selected Linux JRE cannot execute within the app sandbox without PRoot/root, stop and evaluate an Android-native OpenJDK build with a desktop AWT backend; do not silently fall back to a web UI or a redesigned GeoGebra client.
+
+
+## Superseding finding: Android/Bionic OpenJDK 25 with X11 backend
+
+The earlier glibc Linux JRE proposal is no longer the primary route. A source audit of `termux/termux-packages` at `5b4e655391b89f8b619756e04051b06ed387aced` found an OpenJDK 25.0.5.1 build targeting Android/Bionic that ships a separate X11 subpackage containing `java.desktop.jmod` and `libawt_xawt.so`. This is materially better aligned with a standalone Android APK than a glibc Linux JRE.
+
+Use `docs/android-port/TERMUX_OPENJDK25_X11_RUNTIME_SPIKE.md` as the current runtime candidate specification. Key consequences:
+
+- Do not begin with a glibc rootfs or PRoot.
+- Build/obtain both the Termux OpenJDK 25 base output and the `openjdk-25-x` output, then merge them into one app-private runtime.
+- Remove the Termux fixed-prefix/RPATH assumptions and prove relocation under the GeoGebra APK's own private directory.
+- Bundle the required Bionic native dependency closure.
+- Keep the local X server requirement: an X11 AWT backend is not itself an X server.
+- AndroidJBR JBR 25 is demoted to fallback/reference because its inspected build is headless-only and lacks `libawt_xawt.so`.
+
+The OpenJDK gate remains unpassed until a relocated Java 25 runtime opens a real Swing window through the embedded local X server on the target device.
