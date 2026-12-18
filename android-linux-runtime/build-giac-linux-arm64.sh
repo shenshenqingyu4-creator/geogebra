@@ -62,8 +62,11 @@ echo "Building native target: $TASK"
 ./gradlew "$TASK" --no-daemon --stacktrace
 
 mkdir -p "$GITHUB_WORKSPACE/giac-linux-arm64-output"
-find build -type f -name 'libjavagiac.so' -exec cp -v {} "$GITHUB_WORKSPACE/giac-linux-arm64-output/" \;
-test -s "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac.so"
-file "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac.so"
-readelf -h "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac.so"
-sha256sum "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac.so" > "$GITHUB_WORKSPACE/giac-linux-arm64-output/SHA256SUMS"
+NATIVE_SO="$(find build -type f -name 'libjavagiac.so' -print -quit)"
+test -n "$NATIVE_SO"
+# GeoGebra Classic's unchanged Linux loader requests libjavagiac64.so.
+install -m 0755 "$NATIVE_SO" "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so"
+file "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so"
+readelf -h "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so"
+readelf -d "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so"
+sha256sum "$GITHUB_WORKSPACE/giac-linux-arm64-output/libjavagiac64.so" > "$GITHUB_WORKSPACE/giac-linux-arm64-output/SHA256SUMS"
