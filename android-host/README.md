@@ -23,14 +23,19 @@ the debug APK and publishes it as a workflow artifact.
 - Hardware mouse movement and wheel events are recognized.
 - An Android `InputConnection` endpoint keeps composing text separate from
   committed text and exposes deletion and key events.
+- The host includes the published GeoGebra GIAC Android AAR and a startup
+  smoke-test path that evaluates `1+1` through the existing SWIG Java API.
+  The result is diagnostic only; it does not imply that the desktop app is
+  connected to the host.
 
 ## Deliberate non-claims
 
 The prototype does **not** yet launch GeoGebra. The pointer and IME event sinks
 are not connected to a Linux display session. No Linux root filesystem, Java
-runtime, X11 server, AWT backend, JOGL/GlueGen ARM64 libraries, or GIAC JNI
-library is packaged. The debug APK is therefore a host/input prototype, not a
-usable GeoGebra port.
+runtime, X11 server, AWT backend, or JOGL/GlueGen ARM64 libraries are packaged.
+The GIAC AAR is an Android ARM64 JNI candidate, but its runtime ABI has not yet
+been validated on a physical device. The debug APK is therefore a host/input
+prototype, not a usable GeoGebra port.
 
 ## Next integration gates
 
