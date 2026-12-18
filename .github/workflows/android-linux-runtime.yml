@@ -233,14 +233,15 @@ jobs:
           assets=android-host/app/src/main/assets/linux-runtime
           mkdir -p "$assets"
           install -m 0644 runtime-artifacts/linux/geogebra-classic5-linux-arm64-runtime.tar.zst "$assets/geogebra-classic5-linux-arm64-runtime.tar.zst"
-          install -m 0755 runtime-artifacts/proot/proot "$assets/proot"
-          mkdir -p android-host/app/libs
+          mkdir -p android-host/app/src/main/jniLibs/arm64-v8a android-host/app/libs
+          install -m 0755 runtime-artifacts/proot/proot android-host/app/src/main/jniLibs/arm64-v8a/libproot.so
           aar=$(find runtime-artifacts/x11 -maxdepth 1 -name '*.aar' -print -quit)
           test -n "$aar"
           install -m 0644 "$aar" android-host/app/libs/lorie-surface-x11-arm64.aar
           test -s "$assets/geogebra-classic5-linux-arm64-runtime.tar.zst"
-          test -s "$assets/proot"
-          du -h "$assets"/*
+          test -s android-host/app/src/main/jniLibs/arm64-v8a/libproot.so
+          file android-host/app/src/main/jniLibs/arm64-v8a/libproot.so
+          du -h "$assets"/* android-host/app/src/main/jniLibs/arm64-v8a/libproot.so
       - name: Build standalone GeoGebra Classic 5 APK
         working-directory: android-host
         run: |
@@ -248,7 +249,7 @@ jobs:
           apk="app/build/outputs/apk/debug/app-debug.apk"
           unzip -l "$apk" | tee apk-contents.txt
           grep -q "assets/linux-runtime/geogebra-classic5-linux-arm64-runtime.tar.zst" apk-contents.txt
-          grep -q "assets/linux-runtime/proot" apk-contents.txt
+          grep -q "lib/arm64-v8a/libproot.so" apk-contents.txt
           grep -q "lib/arm64-v8a/libjavagiac.so" apk-contents.txt
           grep -q "lib/arm64-v8a/libXlorie.so" apk-contents.txt
       - name: Upload standalone Android APK
