@@ -6,6 +6,8 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.MotionEvent;
 import android.view.View;
+import android.os.Handler;
+import android.os.Looper;
 
 /**
  * Desktop-pointer input prototype. Coordinates are surface-local pixels.
@@ -51,7 +53,15 @@ public final class PointerSurface extends View {
     private long downTime;
     private boolean dragging;
     private boolean secondarySent;
+    private boolean primaryDown;
     private boolean pointerVisible;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Runnable longPress = () -> {
+        if (!dragging && !primaryDown) {
+            secondarySent = true;
+            emit(PointerEvent.SECONDARY_CLICK, 3, 0, 0);
+        }
+    };
 
     public PointerSurface(Context context) {
         super(context);
@@ -87,8 +97,10 @@ public final class PointerSurface extends View {
                 downTime = event.getEventTime();
                 dragging = false;
                 secondarySent = false;
+                primaryDown = false;
                 moveTo(downX, downY);
-                emit(PointerEvent.DOWN, 1, 0, 0);
+                handler.removeCallbacks(longPress);
+                handler.postDelayed(longPress, 550);
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (event.getHistorySize() > 0) {
@@ -97,15 +109,23 @@ public final class PointerSurface extends View {
                     }
                 }
                 moveTo(event.getX(), event.getY());
-                if (Math.hypot(event.getX() - downX, event.getY() - downY) > 8) dragging = true;
+                if (!dragging && Math.hypot(event.getX() - downX, event.getY() - downY) > 8) {
+                    dragging = true;
+                    handler.removeCallbacks(longPress);
+                    emit(PointerEvent.DOWN, 1, 0, 0);
+                    primaryDown = true;
+                }
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
-                if (action == MotionEvent.ACTION_UP && !dragging
-                        && event.getEventTime() - downTime >= 550) {
-                    emit(PointerEvent.SECONDARY_CLICK, 3, 0, 0);
+                handler.removeCallbacks(longPress);
+                if (action == MotionEvent.ACTION_UP && !dragging && !secondarySent) {
+                    emit(PointerEvent.DOWN, 1, 0, 0);
+                    emit(PointerEvent.UP, 1, 0, 0);
+                } else if (primaryDown) {
+                    emit(PointerEvent.UP, 1, 0, 0);
                 }
-                emit(PointerEvent.UP, 1, 0, 0);
+                primaryDown = false;
                 dragging = false;
                 return true;
             default:
