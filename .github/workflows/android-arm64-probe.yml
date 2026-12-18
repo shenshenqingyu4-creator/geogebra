@@ -40,6 +40,10 @@ jobs:
           ./gradlew -p source/desktop :desktop:dependencies \
             --configuration runtimeClasspath --no-daemon
 
+      - name: Compile unmodified Classic 5 desktop Java sources on ARM64
+        run: |
+          ./gradlew -p source/desktop :desktop:compileJava --no-daemon
+
       - name: Probe the declared Android GIAC artifact
         shell: bash
         run: |
