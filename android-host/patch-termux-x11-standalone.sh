@@ -57,7 +57,5 @@ if "#define DOCUMENT_PORT_BASE 17900" not in source:
 path.write_text(source)
 PY
 
-grep -q '^#define PORT 17892
- "$HEADER_FILE"
-grep -q '^#define DOCUMENT_PORT_BASE 17900
-
+grep -q "^#define PORT 17892" "$HEADER_FILE"
+grep -q "^#define DOCUMENT_PORT_BASE 17900" "$HEADER_FILE"
