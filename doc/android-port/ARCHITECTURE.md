@@ -18,14 +18,14 @@ The upstream Classic 5 entry point is the desktop Java application, not the web 
 - `GeoGebra.java` creates the desktop `GeoGebraFrame`; `GeoGebraPanel.java` extends `javax.swing.JPanel`. The current UI therefore depends on Java AWT/Swing.
 - The desktop module depends on FlatLaf, JOGL/GlueGen, JNA, and `org.geogebra:giac-jni`.
 - The Gradle build currently declares JOGL and GlueGen native artifacts for Linux AMD64, Windows AMD64, and macOS Universal. It does not declare Linux ARM64 native artifacts.
-- The desktop Gradle run task requests Java 25. This is a toolchain requirement of the current source build; the packaged runtime must be tested against the actual bytecode and native libraries.
+- The shared Java compile toolchain is Java 17. The desktop `run` task separately requests a Java 25 launcher; this distinction matters when packaging the runtime.
 - The JOGL module is a distinct subproject (`source/desktop/jogl2`), so the OpenGL/native boundary can be isolated and tested without changing the GeoGebra UI.
 
 ## Runtime direction
 
 The selected approach is an embedded ARM64 Linux userspace plus a Java desktop runtime and a display/input bridge hosted by the Android APK. Android continues to use the Android kernel; this is not a separate Linux kernel or a conventional full virtual machine.
 
-The first technical gate is to prove that the unchanged Swing/AWT application can create its desktop window and render through the chosen Android-hosted display surface. A Linux userspace alone does not provide a display server. The bridge must also forward keyboard, pointer, clipboard, file chooser, and window lifecycle events.
+The first technical gate is to provide a real AWT-compatible windowing backend. `GeoGebraFrame` extends `javax.swing.JFrame`, so the application creates top-level desktop windows, dialogs, menus, and popups; it is not just a canvas that can be dropped into an Android `SurfaceView`. A Linux userspace alone does not provide a display server. The packaged runtime therefore needs an embedded X11-compatible display server/windowing path (or a proven AWT backend that targets Android surfaces) plus input, clipboard, file chooser, and window lifecycle forwarding. A separate VNC client/server app is not acceptable under the standalone-APK requirement.
 
 The second technical gate is native ARM64 compatibility:
 
@@ -50,6 +50,6 @@ For text entry, use Android's InputMethod framework in the host and a narrow eve
 5. Package all required runtime/native resources into the APK and add lifecycle, storage, and offline-start handling.
 6. Run feature regression checks for geometry, algebra, CAS, spreadsheet, 3D, save/open/export, and tool interactions.
 
-## Current status
+## Additional source-level constraints\n\n- `GeoGebraFrame` extends `JFrame` and implements desktop window/focus/resize/printing behavior. A single framebuffer capture is insufficient: menus, modal dialogs, owned windows, focus transitions, and resizing must remain functional.\n- `AppD` imports AWT event, clipboard, cursor, toolkit, image, and Swing widget APIs. The host bridge must cover more than drawing-area mouse input.\n- The Java source compatibility target is 17, while the desktop run task explicitly selects a Java 25 launcher. The packaged Java runtime should therefore be Java 25 (or another tested runtime proven to execute the produced bytecode and dependencies); Java 17 alone must not be assumed sufficient.\n- `desktop-variants.gradle.kts` defines only `natives-linux-amd64`, `natives-windows-amd64`, and `natives-macosx-universal`. There is no Linux ARM64 classifier helper in the current build logic. Adding an ARM64 classifier name without confirming that every native artifact is published under that classifier would break dependency resolution.\n- The current `desktop` dependency graph includes `fr.ujf-grenoble:javagiac` through `giac-jni`, so CAS native compatibility is a release-blocking gate, not an optional graphics detail.\n\n## Current status
 
 This document records source inspection and the architecture gates. It is not evidence that an APK has been built or that the Linux ARM64 graphics/native stack has passed device testing. No UI redesign or upstream application behavior changes are authorized by this plan.
