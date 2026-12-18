@@ -1,3 +1,4 @@
+import Desktop_variants_gradle.Variants.nativesLinuxAarch64
 import Desktop_variants_gradle.Variants.nativesLinuxAmd64
 import Desktop_variants_gradle.Variants.nativesMacOSXUniversal
 import Desktop_variants_gradle.Variants.nativesWindowsAmd64
@@ -42,10 +43,12 @@ dependencies {
     implementation(libs.mozilla.rhino.engine)
 
     implementation(nativesLinuxAmd64(libs.jogl))
+    implementation(nativesLinuxAarch64(libs.jogl))
     implementation(nativesWindowsAmd64(libs.jogl))
     implementation(nativesMacOSXUniversal(libs.jogl))
 
     runtimeOnly(nativesLinuxAmd64(libs.gluegen.rt))
+    runtimeOnly(nativesLinuxAarch64(libs.gluegen.rt))
     runtimeOnly(nativesWindowsAmd64(libs.gluegen.rt))
     runtimeOnly(nativesMacOSXUniversal(libs.gluegen.rt))
 
