@@ -52,3 +52,29 @@ Do not modify `CASFactoryD` or the common CAS semantics merely to suppress a mis
 ## Go/no-go criteria
 
 The Android port cannot claim full CAS parity until the Android ARM64 library passes JNI symbol checks and the GeoGebra-level regression set. Keep CAS status separate from the 2D GUI and 3D renderer milestones.
+
+
+## Follow-up finding: use GeoGebra's Android GIAC AAR
+
+The earlier conclusion that desktop CAS lacked a Linux AArch64 native artifact is still correct for the desktop Maven classifier, but it does **not** mean CAS is unavailable on Android.
+
+The repository's version catalog pins `javagiac = 70523` and declares `org.geogebra:giac-android` at that same version. The upstream `geogebra/giac` project contains a `giac-android` Android library module which packages `libjavagiac.so` and `libc++_shared.so` into the AAR. Its build copies the ARM64 Android library from the `aarch64-linux-android` native build output.
+
+The checked-in GeoGebra SWIG wrappers in `source/shared/giac-jni` expose the JNI class `javagiac.giacJNI`. The Android AAR is produced by the same GeoGebra GIAC project, so the intended integration is to retain those existing Java wrappers and supply the Android ARM64 JNI library. Exact ABI/symbol compatibility for version 70523 still needs a binary-level test.
+
+### Potential no-desktop-source-change integration
+
+The desktop `CASgiacD` loader requests the native library name `javagiac64` on non-macOS platforms and then falls back to `System.loadLibrary(file)`. The Android AAR's native file is named `libjavagiac.so`.
+
+A packaging-only compatibility test should therefore:
+1. Extract `jni/arm64-v8a/libjavagiac.so` and its matching `libc++_shared.so` from the exact `giac-android:70523` AAR.
+2. Place the JNI binary in the private native-library directory under the name `libjavagiac64.so` (copy/rename, not a binary rewrite), so the existing desktop loader's requested name can resolve.
+3. Put the matching `libc++_shared.so` in the same controlled native dependency search path.
+4. Run the existing SWIG wrapper smoke test: construct `javagiac.context`, construct `javagiac.gen`, call `eval`, call `print`, and destroy both objects.
+5. Confirm the JNI exports exactly match the current `giacJNI.java` method signatures and verify no duplicate/conflicting C++ runtime is loaded.
+
+This aliasing approach may preserve `CASgiacD` and the original GeoGebra source unchanged. It is a hypothesis to test, not yet a proven integration.
+
+### Revised CAS status
+
+Promote the official Android AAR as the primary CAS candidate. Do not attempt to cross-compile GIAC for Linux AArch64/glibc unless the AAR fails the binary compatibility tests. The remaining CAS gate is exact AAR availability/version, JNI symbol matching, runtime loading, and GeoGebra-level CAS regression—not the absence of an Android ARM64 build.
