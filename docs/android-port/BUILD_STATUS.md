@@ -67,3 +67,22 @@ Build the complete APK only after the AWT launch test and GeoGebra desktop-JAR l
 - **Not started** means no test has been executed.
 - Do not mark AWT, 2D, CAS, 3D, or complete APK as passed based only on successful rootfs/PRoot/JNI builds.
 - Update this file from actual workflow run IDs, job logs, artifact manifests, and test output. User-confirmed status above is the current baseline; do not infer missing run IDs or fabricate test results.
+
+
+## Live reconciliation — 2026-12-18, 14:13 UTC
+
+The following run/artifact evidence supersedes the earlier table where more specific:
+
+- Runtime run [50310011504](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50310011504): Ubuntu ARM64 rootfs, Android ARM64 PRoot, Linux ARM64 GIAC JNI, and the Termux:X11 ARM64 AAR build probe all succeeded. The original desktop `installDist` succeeded, and the unchanged GeoGebra process remained alive for the 30-second Xvfb smoke-test window. The job then failed during final rootfs/runtime archive packing; the complete runtime artifact was not uploaded.
+- Host run [50310011493](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50310011493): Android Host APK build and package-content checks succeeded. Artifact `geogebra-classic5-android-standalone-x11-prototype` was 23,866,130 bytes. This prototype contains the Android Host/X11/GIAC layer but is **not** the full Linux runtime APK.
+- Follow-up runtime run [50312387264](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50312387264): rootfs and PRoot succeeded, but the X11 probe failed immediately because that job checked out only Termux:X11 and therefore did not have the GeoGebra-owned patch script. The workflow now checks out the GeoGebra repository before the pinned Termux:X11 source.
+- The X11 patch is now explicit: the app_process child loads `libXlorie.so` by absolute path from the host APK's extracted native-library directory. The APK uses legacy native-library extraction so PRoot can also execute from `nativeLibraryDir`, rather than trying to execute an asset copied into writable app data.
+- A Linux Swing smoke-test source, `android-host/linux/AwtSurfaceSmoke.java`, is now bundled into the runtime. The Android Activity runs it against the embedded X11 display and launches GeoGebra only if the real Linux JVM reports `AWT_SURFACE_SMOKE_PASS`. This test has been implemented but has **not yet run on the tablet**.
+
+### Current reruns
+
+- [Android host run 50312387360](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50312387360): rebuilding the patched X11 AAR and host APK.
+- [Embedded Linux runtime run 50312811721](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50312811721): rerunning rootfs, PRoot, GIAC and X11 probe after adding the missing GeoGebra checkout to the X11 job.
+- Final runtime packaging now installs `zstd` explicitly, verifies the resulting archive, and checks the expected launcher/GIAC files before upload.
+
+**Current truth:** the small Host APK has been built successfully once; the full standalone APK still has not been generated. The embedded Linux AWT-to-Android-Surface path is not yet verified on physical hardware. Do not describe the current work as a finished GeoGebra port.
