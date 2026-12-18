@@ -43,6 +43,8 @@ public final class EmbeddedX11Server {
                 ":0"
         );
         builder.environment().put("CLASSPATH", apk.getAbsolutePath());
+        builder.environment().put("GEOGEBRA_XLORIE_LIBRARY",
+                new File(context.getApplicationInfo().nativeLibraryDir, "libXlorie.so").getAbsolutePath());
         builder.environment().put("TMPDIR", sharedTmp.getAbsolutePath());
         builder.environment().put("XKB_CONFIG_ROOT", xkb.getAbsolutePath());
         builder.environment().put("TERMUX_X11_DEBUG", "1");
