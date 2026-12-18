@@ -133,3 +133,26 @@ jobs:
             ${{ runner.temp }}/geogebra-classic5-linux-arm64-runtime.tar.zst.sha256
           if-no-files-found: error
           compression-level: 0
+
+  build-proot-android-arm64:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      ANDROID_HOME: ${{ runner.temp }}/android-sdk
+      ANDROID_SDK_ROOT: ${{ runner.temp }}/android-sdk
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+      - name: Install pinned NDK toolchain
+        run: sdkmanager "ndk;28.0.12916984"
+      - name: Build PRoot for Android ARM64
+        run: |
+          chmod +x android-linux-runtime/build-proot-android.sh
+          android-linux-runtime/build-proot-android.sh "$RUNNER_TEMP/proot-build"
+      - name: Upload Android ARM64 PRoot executable
+        uses: actions/upload-artifact@v4
+        with:
+          name: proot-android-arm64
+          path: proot-android-arm64/*
+          if-no-files-found: error
