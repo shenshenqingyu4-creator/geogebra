@@ -78,3 +78,14 @@ This aliasing approach may preserve `CASgiacD` and the original GeoGebra source 
 ### Revised CAS status
 
 Promote the official Android AAR as the primary CAS candidate. Do not attempt to cross-compile GIAC for Linux AArch64/glibc unless the AAR fails the binary compatibility tests. The remaining CAS gate is exact AAR availability/version, JNI symbol matching, runtime loading, and GeoGebra-level CAS regression—not the absence of an Android ARM64 build.
+
+
+## Loader verification: the existing desktop loader can be reused
+
+A further source check of `NativeLibClassPathLoader` confirms it searches the system classpath for exactly `lib<libname>.so`, extracts that resource into `java.io.tmpdir`, and calls `System.load(absolutePath)`. Since `CASgiacD` asks it for `javagiac64` on non-macOS systems, placing the Android AAR's library in a classpath resource named `libjavagiac64.so` is a direct compatibility route. The existing `CASgiacD` code can remain unchanged if the JNI exports match.
+
+Two supported packaging experiments:
+- **Preferred:** package the AAR's ARM64 library as a classpath-root resource named `libjavagiac64.so`; ensure `java.io.tmpdir` is writable and the matching `libc++_shared.so` is discoverable by the Android dynamic linker.
+- **Fallback:** install `libjavagiac64.so` in the runtime native-library directory so the existing `System.loadLibrary("javagiac64")` fallback can resolve it.
+
+Do not rely on renaming alone to resolve dependencies: set the process native search path to the bundled dependency directory and verify the loaded path in runtime diagnostics.
