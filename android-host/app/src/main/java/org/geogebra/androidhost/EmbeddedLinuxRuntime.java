@@ -79,7 +79,11 @@ public final class EmbeddedLinuxRuntime {
         }
     }
 
-    public Process launchGeoGebra(String display) throws IOException {
+    public File getRootfsDirectory() {
+        return rootfsDir;
+    }
+
+    public Process launchGeoGebra(String display, File sharedTmp) throws IOException {
         if (!new File(rootfsDir, ".geogebra-rootfs-ready").isFile()
                 || !prootFile.isFile()) {
             throw new IOException("Linux runtime is not installed");
@@ -97,6 +101,8 @@ public final class EmbeddedLinuxRuntime {
         command.add("-w");
         command.add("/root");
         command.add("-b");
+        command.add(sharedTmp.getAbsolutePath() + ":/tmp");
+        command.add("-b");
         command.add("/dev");
         command.add("-b");
         command.add("/proc");
@@ -105,6 +111,8 @@ public final class EmbeddedLinuxRuntime {
         command.add("/usr/bin/env");
         command.add("HOME=/root");
         command.add("DISPLAY=" + display);
+        command.add("TMPDIR=/tmp");
+        command.add("XKB_CONFIG_ROOT=/usr/share/X11/xkb");
         command.add("LANG=zh_CN.UTF-8");
         command.add("LC_ALL=zh_CN.UTF-8");
         command.add("PATH=/usr/bin:/bin");

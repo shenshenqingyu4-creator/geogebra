@@ -1,0 +1,69 @@
+package org.geogebra.androidhost;
+
+import android.content.Context;
+import android.util.Log;
+
+import java.io.File;
+import java.io.IOException;
+
+/**
+ * Starts the Surface-backed X server from this APK in an app_process child.
+ * The X server and PRoot share one private directory, so the Unix display
+ * socket is visible at /tmp/.X11-unix/X0 inside the Linux rootfs.
+ */
+public final class EmbeddedX11Server {
+    private static final String TAG = "GeoGebraX11";
+    private static Process serverProcess;
+
+    private EmbeddedX11Server() {}
+
+    public static synchronized File prepareSharedTmp(Context context) throws IOException {
+        File sharedTmp = new File(context.getCacheDir(), "x11-tmp");
+        File socketDir = new File(sharedTmp, ".X11-unix");
+        if (!socketDir.isDirectory() && !socketDir.mkdirs() && !socketDir.isDirectory()) {
+            throw new IOException("Cannot create shared X11 temporary directory: " + socketDir);
+        }
+        return sharedTmp;
+    }
+
+    public static synchronized Process start(Context context, File rootfs, File sharedTmp)
+            throws IOException {
+        if (serverProcess != null && serverProcess.isAlive()) return serverProcess;
+
+        File apk = new File(context.getApplicationInfo().sourceDir);
+        File xkb = new File(rootfs, "usr/share/X11/xkb");
+        if (!apk.isFile()) throw new IOException("Installed APK path is unavailable");
+        if (!xkb.isDirectory()) throw new IOException("Linux XKB data is missing: " + xkb);
+
+        ProcessBuilder builder = new ProcessBuilder(
+                "/system/bin/app_process",
+                "/",
+                "--nice-name=geogebra-x11",
+                "com.termux.x11.CmdEntryPoint",
+                ":0"
+        );
+        builder.environment().put("CLASSPATH", apk.getAbsolutePath());
+        builder.environment().put("TMPDIR", sharedTmp.getAbsolutePath());
+        builder.environment().put("XKB_CONFIG_ROOT", xkb.getAbsolutePath());
+        builder.environment().put("TERMUX_X11_DEBUG", "1");
+        builder.redirectErrorStream(true);
+        builder.redirectOutput(new File(context.getFilesDir(), "geogebra-x11.log"));
+        serverProcess = builder.start();
+        Log.i(TAG, "Started embedded X11 server from " + apk + " using " + sharedTmp);
+        return serverProcess;
+    }
+
+    public static void awaitDisplay(File sharedTmp, Process process, long timeoutMillis)
+            throws IOException, InterruptedException {
+        File socket = new File(sharedTmp, ".X11-unix/X0");
+        long deadline = android.os.SystemClock.uptimeMillis() + timeoutMillis;
+        while (android.os.SystemClock.uptimeMillis() < deadline) {
+            if (socket.exists()) return;
+            if (!process.isAlive()) {
+                throw new IOException("Embedded X11 server exited with code " + process.exitValue());
+            }
+            Thread.sleep(100);
+        }
+        throw new IOException("Timed out waiting for X11 socket " + socket);
+    }
+}

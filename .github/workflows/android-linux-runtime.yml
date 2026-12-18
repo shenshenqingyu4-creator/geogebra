@@ -177,6 +177,7 @@ jobs:
     needs:
       - assemble-original-classic5-linux-runtime
       - build-proot-android-arm64
+      - probe-embedded-x11-server
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -202,6 +203,11 @@ jobs:
         with:
           name: proot-android-arm64
           path: runtime-artifacts/proot
+      - name: Download embedded X11 Surface server AAR
+        uses: actions/download-artifact@v4
+        with:
+          name: embedded-x11-arm64-build-probe
+          path: runtime-artifacts/x11
       - name: Bundle Linux runtime into standalone APK
         run: |
           set -euo pipefail
@@ -209,6 +215,10 @@ jobs:
           mkdir -p "$assets"
           install -m 0644 runtime-artifacts/linux/geogebra-classic5-linux-arm64-runtime.tar.zst "$assets/geogebra-classic5-linux-arm64-runtime.tar.zst"
           install -m 0755 runtime-artifacts/proot/proot "$assets/proot"
+          mkdir -p android-host/app/libs
+          aar=$(find runtime-artifacts/x11 -maxdepth 1 -name '*.aar' -print -quit)
+          test -n "$aar"
+          install -m 0644 "$aar" android-host/app/libs/lorie-surface-x11-arm64.aar
           test -s "$assets/geogebra-classic5-linux-arm64-runtime.tar.zst"
           test -s "$assets/proot"
           du -h "$assets"/*
@@ -221,6 +231,7 @@ jobs:
           grep -q "assets/linux-runtime/geogebra-classic5-linux-arm64-runtime.tar.zst" apk-contents.txt
           grep -q "assets/linux-runtime/proot" apk-contents.txt
           grep -q "lib/arm64-v8a/libjavagiac.so" apk-contents.txt
+          grep -q "lib/arm64-v8a/libXlorie.so" apk-contents.txt
       - name: Upload standalone Android APK
         uses: actions/upload-artifact@v4
         with:
