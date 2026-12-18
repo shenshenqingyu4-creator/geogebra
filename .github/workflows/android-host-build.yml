@@ -29,6 +29,30 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
+      - name: Check out pinned Termux:X11 Surface library
+        uses: actions/checkout@v4
+        with:
+          repository: termux/termux-x11
+          ref: 707567901d8412f68eacef384b918fcb609d7dc8
+          path: termux-x11
+          submodules: recursive
+      - name: Install Android SDK and X11 build tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-34 build-tools;34.0.0 ndk;29.0.14206865 cmake;3.22.1"
+      - name: Build embedded Surface-backed X11 library
+        working-directory: termux-x11
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bison flex python3 patch pkg-config ninja-build
+          # BuildConfig.APPLICATION_ID is used as the explicit broadcast target.
+          sed -i 's/def hostApplicationId = hostProject.android.defaultConfig.applicationId ?: hostProject.android.namespace/def hostApplicationId = "org.geogebra.androidhost"/' lorie/build.gradle
+          chmod +x gradlew
+          ./gradlew --no-daemon :lorie:bundleDebugAar
+          mkdir -p "$GITHUB_WORKSPACE/android-host/app/libs"
+          aar=$(find lorie/build/outputs/aar -name '*.aar' -print -quit)
+          test -n "$aar"
+          install -m 0644 "$aar" "$GITHUB_WORKSPACE/android-host/app/libs/lorie-surface-x11-arm64.aar"
       - name: Build standalone Android host prototype
         working-directory: android-host
         run: gradle --no-daemon :app:assembleDebug
