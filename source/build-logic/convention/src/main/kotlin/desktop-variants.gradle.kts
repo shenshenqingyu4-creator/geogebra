@@ -8,6 +8,10 @@ object Variants {
         return classifierVariant(dependencyProvider, "natives-linux-amd64")
     }
 
+    fun DependencyHandlerScope.nativesLinuxAarch64(dependencyProvider: Provider<MinimalExternalModuleDependency>): Provider<MinimalExternalModuleDependency> {
+        return classifierVariant(dependencyProvider, "natives-linux-aarch64")
+    }
+
     fun DependencyHandlerScope.nativesWindowsAmd64(dependencyProvider: Provider<MinimalExternalModuleDependency>): Provider<MinimalExternalModuleDependency> {
         return classifierVariant(dependencyProvider, "natives-windows-amd64")
     }
