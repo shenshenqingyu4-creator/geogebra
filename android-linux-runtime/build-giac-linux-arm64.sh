@@ -52,7 +52,7 @@ p.write_text(s)
 PY
 
 ./gradlew tasks --all --no-daemon > /tmp/giac-gradle-tasks.txt
-TASK="$(awk '/javagiac.*SharedLibrary/ {print $1}' /tmp/giac-gradle-tasks.txt | grep -i 'linux.*arm' | head -n 1)"
+TASK="$(awk 'tolower($0) ~ /javagiac.*sharedlibrary/ {print $1}' /tmp/giac-gradle-tasks.txt | grep -i 'linux.*arm' | head -n 1)"
 if [ -z "$TASK" ]; then
   echo "Could not locate generated Linux ARM64 javagiac shared-library task." >&2
   grep -i javagiac /tmp/giac-gradle-tasks.txt >&2 || true
