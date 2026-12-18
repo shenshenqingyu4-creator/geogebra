@@ -136,10 +136,27 @@ jobs:
           fi
           echo "Original GeoGebra launch exited with status $status."
           exit "$status"
+      - name: Install archive tools and report available disk space
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zstd
+          zstd --version
+          df -h "$RUNNER_TEMP"
+          du -sh "$RUNNER_TEMP/geogebra-rootfs" "$RUNNER_TEMP/geogebra-rootfs/opt/geogebra"
       - name: Pack complete Linux ARM64 GeoGebra runtime
         run: |
-          tar --numeric-owner --xattrs -C "$RUNNER_TEMP/geogebra-rootfs" -I 'zstd -T0 -10' -cf "$RUNNER_TEMP/geogebra-classic5-linux-arm64-runtime.tar.zst" .
-          sha256sum "$RUNNER_TEMP/geogebra-classic5-linux-arm64-runtime.tar.zst" > "$RUNNER_TEMP/geogebra-classic5-linux-arm64-runtime.tar.zst.sha256"
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/geogebra-rootfs"
+          OUT="$RUNNER_TEMP/geogebra-classic5-linux-arm64-runtime.tar.zst"
+          test -x "$ROOT/opt/geogebra/geogebra-classic5"
+          test -s "$ROOT/opt/geogebra/libjavagiac64.so"
+          tar --numeric-owner --xattrs -C "$ROOT" -I 'zstd -T0 -6 --long=27' -cf "$OUT" .
+          test -s "$OUT"
+          zstd -t "$OUT"
+          sha256sum "$OUT" | tee "$OUT.sha256"
+          ls -lh "$OUT" "$OUT.sha256"
+          df -h "$RUNNER_TEMP"
       - name: Upload complete Linux ARM64 GeoGebra runtime
         uses: actions/upload-artifact@v4
         with:
