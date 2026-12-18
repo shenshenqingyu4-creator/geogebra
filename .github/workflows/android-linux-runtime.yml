@@ -82,7 +82,9 @@ jobs:
           path: runtime-artifacts/giac
       - name: Build unchanged GeoGebra Classic 5 desktop distribution
         run: |
-          ./gradlew -p source/desktop :desktop:debugJars --no-daemon
+          # installDist resolves project-module outputs as JARs as well as Maven
+          # dependencies; debugJars omits some project outputs from its flat copy.
+          ./gradlew -p source/desktop :desktop:installDist --no-daemon
       - name: Assemble original desktop application inside Linux rootfs
         run: |
           set -euo pipefail
@@ -92,7 +94,7 @@ jobs:
           # the final Android runtime supplies /dev through PRoot's bind mount.
           tar --zstd --exclude='./dev/*' -xf runtime-artifacts/rootfs/ubuntu-noble-arm64-rootfs.tar.zst -C "$ROOT"
           mkdir -p "$ROOT/opt/geogebra"
-          cp -v source/desktop/desktop/build/libs/*.jar "$ROOT/opt/geogebra/"
+          cp -v source/desktop/desktop/build/install/desktop/lib/*.jar "$ROOT/opt/geogebra/"
           install -m 0755 runtime-artifacts/giac/libjavagiac64.so "$ROOT/opt/geogebra/libjavagiac64.so"
           cat > "$ROOT/opt/geogebra/geogebra-classic5" <<'LAUNCHER'
           #!/bin/sh
