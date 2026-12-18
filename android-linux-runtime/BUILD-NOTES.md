@@ -15,10 +15,10 @@ loader. The Ubuntu rootfs includes the corresponding `libmpfr6` and
 `libgmp10` runtime packages.
 
 The Ubuntu rootfs build mounts only `/proc` while configuring packages and
-running the AWT smoke test. It uses debootstrap's guest device nodes rather
-than binding host `/dev`. The `/proc` mount is lazily detached and verified
-absent before the rootfs is archived. This prevents host kernel state or
-device mounts from leaking into the distributable Linux image.
+running the AWT smoke test. Device nodes are excluded from the distributable
+archive because Android supplies `/dev` through PRoot's bind mount; this also
+avoids requiring CAP_MKNOD while extracting the archive. The `/proc` mount
+is lazily detached and verified absent before the rootfs is archived.
 
 The rootfs includes `xkb-data` and creates `/tmp/.X11-unix` for the planned
 in-process Android X server. The Android server can use the rootfs `tmp`

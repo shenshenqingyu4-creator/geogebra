@@ -88,7 +88,9 @@ jobs:
           set -euo pipefail
           ROOT="$RUNNER_TEMP/geogebra-rootfs"
           mkdir -p "$ROOT"
-          tar --zstd -xf runtime-artifacts/rootfs/ubuntu-noble-arm64-rootfs.tar.zst -C "$ROOT"
+          # Device nodes cannot be recreated by an unprivileged hosted runner;
+          # the final Android runtime supplies /dev through PRoot's bind mount.
+          tar --zstd --exclude='./dev/*' -xf runtime-artifacts/rootfs/ubuntu-noble-arm64-rootfs.tar.zst -C "$ROOT"
           mkdir -p "$ROOT/opt/geogebra"
           cp -v source/desktop/desktop/build/libs/*.jar "$ROOT/opt/geogebra/"
           install -m 0755 runtime-artifacts/giac/libjavagiac64.so "$ROOT/opt/geogebra/libjavagiac64.so"
@@ -110,11 +112,21 @@ jobs:
       - name: Smoke-test original GeoGebra process under Xvfb
         run: |
           set +e
-          sudo chroot "$RUNNER_TEMP/geogebra-rootfs" /usr/bin/xvfb-run -a \
+          ROOT="$RUNNER_TEMP/geogebra-rootfs"
+          cleanup_mounts() {
+            sudo umount "$ROOT/dev" 2>/dev/null || true
+            sudo umount "$ROOT/proc" 2>/dev/null || true
+          }
+          sudo mount -t proc proc "$ROOT/proc"
+          sudo mount --bind /dev "$ROOT/dev"
+          trap cleanup_mounts EXIT
+          sudo chroot "$ROOT" /usr/bin/xvfb-run -a \
             /usr/bin/timeout 30s /opt/geogebra/geogebra-classic5 \
             > "$RUNNER_TEMP/geogebra-launch.log" 2>&1
           status=$?
           cat "$RUNNER_TEMP/geogebra-launch.log"
+          cleanup_mounts
+          trap - EXIT
           if [ "$status" -eq 124 ]; then
             echo "Original GeoGebra process remained alive for 30 seconds under Xvfb."
             exit 0

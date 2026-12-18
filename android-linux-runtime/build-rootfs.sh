@@ -108,6 +108,8 @@ if findmnt -rn -o TARGET | awk -v prefix="$ROOT/" 'index($0, prefix) == 1 { foun
 fi
 
 OUT="$(dirname "$ROOT")/ubuntu-noble-arm64-rootfs.tar.zst"
-sudo tar --numeric-owner --xattrs -C "$ROOT" -I 'zstd -T0 -10' -cf "$OUT" .
+# Device nodes are supplied by the Android host through PRoot's /dev bind.
+# Excluding them keeps the archive extractable by Android apps without CAP_MKNOD.
+sudo tar --numeric-owner --xattrs --exclude='./dev/*' -C "$ROOT" -I 'zstd -T0 -10' -cf "$OUT" .
 sudo chown "$(id -u):$(id -g)" "$OUT"
 sha256sum "$OUT" > "$OUT.sha256"
