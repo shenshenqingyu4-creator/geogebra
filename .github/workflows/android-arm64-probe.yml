@@ -63,6 +63,11 @@ jobs:
                 unzip -l "$out" | tee -a "$GITHUB_STEP_SUMMARY"
                 unzip -q "$out" -d "$RUNNER_TEMP/giac-probe/unpacked"
                 find "$RUNNER_TEMP/giac-probe/unpacked" -type f | sort | tee -a "$GITHUB_STEP_SUMMARY"
+                echo "### GIAC ARM64 ELF header" >> "$GITHUB_STEP_SUMMARY"
+                file "$RUNNER_TEMP/giac-probe/unpacked/jni/arm64-v8a/libjavagiac.so" | tee -a "$GITHUB_STEP_SUMMARY"
+                readelf -h "$RUNNER_TEMP/giac-probe/unpacked/jni/arm64-v8a/libjavagiac.so" | tee -a "$GITHUB_STEP_SUMMARY"
+                echo "### Exported JNI symbols (sample)" >> "$GITHUB_STEP_SUMMARY"
+                nm -D --defined-only "$RUNNER_TEMP/giac-probe/unpacked/jni/arm64-v8a/libjavagiac.so" | grep -E 'Java_|JNI_OnLoad' | head -80 | tee -a "$GITHUB_STEP_SUMMARY"
               else
                 jar tf "$out" | tee -a "$GITHUB_STEP_SUMMARY"
               fi
@@ -71,6 +76,13 @@ jobs:
           if [ "$pom_status" -ne 0 ]; then
             echo "No artifact was verified; inspect the Maven publication coordinates before integration." 
           fi
+
+      - name: Inspect resolved javagiac Java wrapper
+        shell: bash
+        run: |
+          set -e
+          echo "### javagiac Java wrapper archive" >> "$GITHUB_STEP_SUMMARY"
+          find "$HOME/.gradle/caches/modules-2/files-2.1/fr.ujf-grenoble/javagiac/70523" -type f -name "*.jar" -print -exec jar tf {} \; | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Resolve desktop build tasks
         run: |
