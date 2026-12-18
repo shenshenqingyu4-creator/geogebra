@@ -107,7 +107,9 @@ public final class EmbeddedLinuxRuntime {
         command.add("DISPLAY=" + display);
         command.add("LANG=zh_CN.UTF-8");
         command.add("LC_ALL=zh_CN.UTF-8");
-        command.add("java");
+        command.add("PATH=/usr/bin:/bin");
+        command.add("LD_LIBRARY_PATH=/opt/geogebra");
+        command.add("/usr/bin/java");
         command.add("--add-exports=java.base/java.lang=ALL-UNNAMED");
         command.add("--add-exports=java.desktop/sun.awt=ALL-UNNAMED");
         command.add("--add-exports=java.desktop/sun.java2d=ALL-UNNAMED");
