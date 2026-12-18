@@ -23,8 +23,9 @@ the debug APK and publishes it as a workflow artifact.
 - Hardware mouse movement and wheel events are recognized.
 - An Android `InputConnection` endpoint keeps composing text separate from
   committed text and exposes deletion and key events.
-- The host includes the published GeoGebra GIAC Android AAR and a startup
-  smoke-test path that evaluates `1+1` through the existing SWIG Java API.
+- The host packages the published GeoGebra GIAC Android AAR and compiles the
+  exact SWIG Java wrapper sources from `source/shared/giac-jni`. A startup
+  smoke-test path evaluates `1+1` through that existing Java API.
   The result is diagnostic only; it does not imply that the desktop app is
   connected to the host.
 
