@@ -89,3 +89,8 @@ The AWT/X11 and JOGL/GLX gates remain unpassed. The final Android GLES composito
 ## CAS implementation update
 
 The primary CAS candidate is now GeoGebra's own Android GIAC artifact, not a Linux AArch64 GIAC build. The version catalog pins `org.geogebra:giac-android:70523`; the upstream Android AAR contains `libjavagiac.so` and `libc++_shared.so`. A packaging alias from `libjavagiac.so` to the desktop loader's expected `libjavagiac64.so` may allow the existing SWIG wrappers and desktop CAS loader to remain unchanged. This still requires exact version 70523 JNI-symbol and runtime regression tests; see `GIAC_ANDROID_COMPATIBILITY_SPIKE.md`.
+
+
+## 3D renderer update
+
+The stock JOGL Android ARM64 build is not sufficient for the desktop renderer: upstream JOGL explicitly disables native AWT integration on Android and selects its Android/EGL NativeWindow backend rather than X11/GLX. GeoGebra's original Swing 3D component therefore still needs a dedicated Bionic AWT/GLX JOGL port or a compatible renderer adapter that leaves the original GeoGebra UI and mathematical behavior intact. See `JOGL_ANDROID_3D_COMPATIBILITY_SPIKE.md`.
