@@ -1,6 +1,7 @@
 package org.geogebra.androidhost;
 
 import android.content.Context;
+import android.system.ErrnoException;
 import android.system.Os;
 import android.system.OsConstants;
 
@@ -124,7 +125,7 @@ public final class EmbeddedLinuxRuntime {
     }
 
     private static void extractTarSafely(TarArchiveInputStream tar, Path root)
-            throws IOException {
+            throws IOException, ErrnoException {
         TarArchiveEntry entry;
         byte[] buffer = new byte[64 * 1024];
         while ((entry = tar.getNextTarEntry()) != null) {
