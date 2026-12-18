@@ -100,3 +100,14 @@ Runtime workflow [50312811721](https://github.com/shenshenqingyu4-creator/geogeb
 The dependent `assemble-original-classic5-linux-runtime` job is now running its `Build unchanged GeoGebra Classic 5 desktop distribution` step. Its subsequent steps—runtime assembly, original GeoGebra under Xvfb, archive packing, and upload—have not yet completed. No complete Linux runtime artifact or standalone APK is available from this run yet.
 
 The Android Host's existing startup code gates GeoGebra launch on the Linux JVM printing `AWT_SURFACE_SMOKE_PASS`; the smoke test verifies non-headless AWT and a visible Swing frame. It does not yet exercise mouse/keyboard interaction or Activity pause/resume, and no physical-tablet Surface test has been recorded. Keep those as separate later validation gates.
+
+
+## Live reconciliation — 2026-12-18, 14:20 UTC
+
+The Android Host rerun [50312387360](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50312387360) failed at Java compilation, not at native X11 linking or PRoot execution. Its compiler output identified an invalid Java character literal in `EmbeddedLinuxRuntime.readAwtSmokeLog()`: the source contained `.append('\\\\n')` (two backslashes in the character literal), which Java rejects as an unclosed character literal.
+
+Fixed that exact source defect in commit [a919707](https://github.com/shenshenqingyu4-creator/geogebra/commit/a919707f0bb81c8f344531bac046c8abf3b9bd8c), changing it to the valid newline character literal `.append('\\n')`. The push automatically queued new validation runs:
+- Android host APK build [50313940603](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50313940603): queued at reconciliation time.
+- Embedded Linux ARM64 runtime [50313940657](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50313940657): pending at reconciliation time.
+
+These new runs have not yet returned results. The prior runtime run [50312811721](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50312811721) remains on its earlier commit and must not be treated as validating the fix. The complete runtime and APK remain unverified.
