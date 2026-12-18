@@ -45,6 +45,7 @@ jobs:
         run: |
           chmod +x gradlew
           sed -i 's/def hostApplicationId = hostProject.android.defaultConfig.applicationId ?: hostProject.android.namespace/def hostApplicationId = "org.geogebra.androidhost"/' lorie/build.gradle
+          bash "$GITHUB_WORKSPACE/android-host/patch-termux-x11-standalone.sh" "$GITHUB_WORKSPACE/termux-x11"
           ./gradlew --no-daemon :lorie:bundleDebugAar
           aar=$(find lorie/build/outputs/aar -name '*.aar' -print -quit)
           test -n "$aar"
