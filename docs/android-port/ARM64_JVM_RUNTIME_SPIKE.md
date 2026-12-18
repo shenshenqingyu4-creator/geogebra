@@ -102,3 +102,10 @@ Use `docs/android-port/TERMUX_OPENJDK25_X11_RUNTIME_SPIKE.md` as the current run
 - AndroidJBR JBR 25 is demoted to fallback/reference because its inspected build is headless-only and lacks `libawt_xawt.so`.
 
 The OpenJDK gate remains unpassed until a relocated Java 25 runtime opens a real Swing window through the embedded local X server on the target device.
+
+
+## Correction after inspecting the active Gradle convention
+
+The active repository's `java-conventions.gradle.kts` sets the Java compilation toolchain to **Java 17**. The desktop module separately configures its Gradle `run` task to launch with Java 25, but that does not change the class-file target used by `installDist`. Therefore the current Ubuntu Noble rootfs's OpenJDK 17 runtime is consistent with the compiled desktop distribution, provided the produced JARs are indeed class-file version 61 or lower.
+
+The earlier statement that the desktop module itself targets Java 25 was too broad. Keep Java 17 as the runtime baseline for the current Linux ARM64 PRoot pipeline; do not switch the rootfs to Java 25 solely because the developer `run` task selects a Java 25 launcher.
