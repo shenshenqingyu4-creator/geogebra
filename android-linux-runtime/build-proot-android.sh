@@ -58,6 +58,18 @@ git clone --depth 1 --branch v5.1.107.105 https://github.com/termux/proot.git pr
 # The upstream Termux build supplies platform headers; add the missing standard
 # C string declarations for a strict standalone NDK build.
 sed -i '1i #include <string.h>' proot-src/src/extension/ashmem_memfd/ashmem_memfd.c
+# Android's static talloc build references this libreplace compatibility
+# symbol, so provide its volatile-store implementation in the PRoot binary.
+cat >> proot-src/src/extension/ashmem_memfd/ashmem_memfd.c <<'COMPAT'
+void *rep_memset_explicit(void *block, int value, size_t size)
+{
+    volatile unsigned char *cursor = block;
+    while (size-- != 0) {
+        *cursor++ = (unsigned char)value;
+    }
+    return block;
+}
+COMPAT
 make -C proot-src/src -j"$(nproc)" \
   CC="$CC" LD="$CC" AR="$AR" STRIP="$STRIP" \
   OBJCOPY="$TOOLCHAIN/llvm-objcopy" OBJDUMP="$TOOLCHAIN/llvm-objdump" \
