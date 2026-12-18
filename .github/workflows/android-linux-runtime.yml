@@ -82,16 +82,12 @@ jobs:
           path: runtime-artifacts/giac
       - name: Build unchanged GeoGebra Classic 5 desktop distribution
         run: |
-          # installDist resolves project-module outputs as JARs as well as Maven
-          # dependencies; debugJars omits some project outputs from its flat copy.
           ./gradlew -p source/desktop :desktop:installDist --no-daemon
       - name: Assemble original desktop application inside Linux rootfs
         run: |
           set -euo pipefail
           ROOT="$RUNNER_TEMP/geogebra-rootfs"
           mkdir -p "$ROOT"
-          # Device nodes cannot be recreated by an unprivileged hosted runner;
-          # the final Android runtime supplies /dev through PRoot's bind mount.
           tar --zstd --exclude='./dev/*' -xf runtime-artifacts/rootfs/ubuntu-noble-arm64-rootfs.tar.zst -C "$ROOT"
           mkdir -p "$ROOT/opt/geogebra"
           cp -v source/desktop/desktop/build/install/desktop/lib/*.jar "$ROOT/opt/geogebra/"
@@ -144,7 +140,7 @@ jobs:
           sudo apt-get install -y zstd
           zstd --version
           df -h "$RUNNER_TEMP"
-          du -sh "$RUNNER_TEMP/geogebra-rootfs" "$RUNNER_TEMP/geogebra-rootfs/opt/geogebra"
+          sudo du -sh "$RUNNER_TEMP/geogebra-rootfs" "$RUNNER_TEMP/geogebra-rootfs/opt/geogebra"
       - name: Pack complete Linux ARM64 GeoGebra runtime
         run: |
           set -euo pipefail
@@ -264,7 +260,6 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
-      # The patch script and host package ID come from this GeoGebra branch.
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
@@ -287,8 +282,6 @@ jobs:
         working-directory: termux-x11
         run: |
           chmod +x gradlew
-          # Lorie's BuildConfig.APPLICATION_ID and native broadcast target must
-          # be the embedding GeoGebra package, not Termux:X11's standalone ID.
           sed -i 's/def hostApplicationId = hostProject.android.defaultConfig.applicationId ?: hostProject.android.namespace/def hostApplicationId = "org.geogebra.androidhost"/' lorie/build.gradle
           bash "$GITHUB_WORKSPACE/android-host/patch-termux-x11-standalone.sh" "$GITHUB_WORKSPACE/termux-x11"
           ./gradlew --no-daemon :lorie-app:assembleDefaultDebug :lorie:bundleDebugAar
