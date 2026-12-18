@@ -15,6 +15,7 @@ import java.io.IOException;
  */
 public final class EmbeddedX11Server {
     private static final String TAG = "GeoGebraX11";
+    private static final class CmdEntryPointName { static final String VALUE = "com.termux.x11.CmdEntryPoint"; }
     private static Process serverProcess;
 
     private EmbeddedX11Server() {}
@@ -59,7 +60,13 @@ public final class EmbeddedX11Server {
         builder.environment().put("XKB_CONFIG_ROOT", xkb.getAbsolutePath());
         builder.environment().put("TERMUX_X11_DEBUG", "1");
         builder.redirectErrorStream(true);
-        builder.redirectOutput(new File(context.getFilesDir(), "geogebra-x11.log"));
+        File serverLog = new File(context.getFilesDir(), "geogebra-x11.log");
+        if (serverLog.exists() && !serverLog.delete()) {
+            throw new IOException("Cannot clear previous embedded X11 log: " + serverLog);
+        }
+        builder.redirectOutput(serverLog);
+        Log.i(TAG, "Launching app_process with class " + CmdEntryPointName.VALUE
+                + " and display :0; APK=" + apk.getAbsolutePath());
         serverProcess = builder.start();
         final File logFile = new File(context.getFilesDir(), "geogebra-x11.log");
         Log.i(TAG, "Started embedded X11 server from " + apk + " using " + sharedTmp);
@@ -74,6 +81,23 @@ public final class EmbeddedX11Server {
         logReader.setDaemon(true);
         logReader.start();
         return serverProcess;
+    }
+
+    public static String readLogTail(Context context) {
+        File log = new File(context.getFilesDir(), "geogebra-x11.log");
+        if (!log.isFile()) return "X11 log file does not exist: " + log;
+        java.util.ArrayDeque<String> tail = new java.util.ArrayDeque<>();
+        try (BufferedReader reader = new BufferedReader(new FileReader(log))) {
+            String line;
+            while ((line = reader.readLine()) != null) {
+                if (tail.size() == 100) tail.removeFirst();
+                tail.addLast(line);
+            }
+        } catch (IOException error) {
+            return "Cannot read X11 log: " + error;
+        }
+        return "X11 log tail (" + log.length() + " bytes):\n"
+                + String.join("\n", tail);
     }
 
     public static synchronized void stop() {
