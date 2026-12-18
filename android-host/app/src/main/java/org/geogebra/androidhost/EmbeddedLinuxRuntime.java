@@ -12,6 +12,8 @@ import org.apache.commons.compress.archivers.tar.TarArchiveInputStream;
 import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileReader;
+import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -77,6 +79,29 @@ public final class EmbeddedLinuxRuntime {
         return rootfsDir;
     }
 
+    public Process launchAwtSmoke(String display, File sharedTmp) throws IOException {
+        List<String> command = newProotCommand(display, sharedTmp);
+        command.add("/usr/bin/java");
+        command.add("/opt/geogebra/AwtSurfaceSmoke.java");
+
+        ProcessBuilder builder = new ProcessBuilder(command);
+        builder.directory(runtimeDir);
+        builder.redirectErrorStream(true);
+        builder.redirectOutput(new File(runtimeDir, "awt-surface-smoke.log"));
+        return builder.start();
+    }
+
+    public String readAwtSmokeLog() throws IOException {
+        File log = new File(runtimeDir, "awt-surface-smoke.log");
+        if (!log.isFile()) return "";
+        StringBuilder output = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new FileReader(log))) {
+            String line;
+            while ((line = reader.readLine()) != null) output.append(line).append('\\n');
+        }
+        return output.toString();
+    }
+
     public Process launchGeoGebra(String display, File sharedTmp) throws IOException {
         if (!new File(rootfsDir, ".geogebra-rootfs-ready").isFile()
                 || !prootFile.isFile()) {
@@ -87,6 +112,24 @@ public final class EmbeddedLinuxRuntime {
             throw new IOException("Original GeoGebra desktop launcher is missing");
         }
 
+        List<String> command = newProotCommand(display, sharedTmp);
+        command.add("/usr/bin/java");
+        command.add("--add-exports=java.base/java.lang=ALL-UNNAMED");
+        command.add("--add-exports=java.desktop/sun.awt=ALL-UNNAMED");
+        command.add("--add-exports=java.desktop/sun.java2d=ALL-UNNAMED");
+        command.add("--enable-native-access=ALL-UNNAMED");
+        command.add("-Djava.library.path=/opt/geogebra");
+        command.add("-cp");
+        command.add("/opt/geogebra/*");
+        command.add("org.geogebra.desktop.GeoGebra3D");
+
+        ProcessBuilder builder = new ProcessBuilder(command);
+        builder.directory(runtimeDir);
+        builder.redirectErrorStream(true);
+        return builder.start();
+    }
+
+    private List<String> newProotCommand(String display, File sharedTmp) {
         List<String> command = new ArrayList<>();
         command.add(prootFile.getAbsolutePath());
         command.add("--kill-on-exit");
@@ -111,20 +154,7 @@ public final class EmbeddedLinuxRuntime {
         command.add("LC_ALL=zh_CN.UTF-8");
         command.add("PATH=/usr/bin:/bin");
         command.add("LD_LIBRARY_PATH=/opt/geogebra");
-        command.add("/usr/bin/java");
-        command.add("--add-exports=java.base/java.lang=ALL-UNNAMED");
-        command.add("--add-exports=java.desktop/sun.awt=ALL-UNNAMED");
-        command.add("--add-exports=java.desktop/sun.java2d=ALL-UNNAMED");
-        command.add("--enable-native-access=ALL-UNNAMED");
-        command.add("-Djava.library.path=/opt/geogebra");
-        command.add("-cp");
-        command.add("/opt/geogebra/*");
-        command.add("org.geogebra.desktop.GeoGebra3D");
-
-        ProcessBuilder builder = new ProcessBuilder(command);
-        builder.directory(runtimeDir);
-        builder.redirectErrorStream(true);
-        return builder.start();
+        return command;
     }
 
     private static void extractTarSafely(TarArchiveInputStream tar, Path root)
