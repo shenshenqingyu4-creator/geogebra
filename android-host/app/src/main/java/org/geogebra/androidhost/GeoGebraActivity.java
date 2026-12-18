@@ -35,8 +35,7 @@ public final class GeoGebraActivity extends MainActivity {
             EmbeddedX11Server.awaitDisplay(sharedTmp, x11, 45_000);
 
             Process geogebra = runtime.launchGeoGebra(":0", sharedTmp);
-            Log.i(TAG, "Original GeoGebra Classic 5 desktop process started; pid="
-                    + geogebra.pid());
+            Log.i(TAG, "Original GeoGebra Classic 5 desktop process started.");
             Thread logDrain = new Thread(() -> {
                 try (java.io.BufferedReader reader = new java.io.BufferedReader(
                         new java.io.InputStreamReader(geogebra.getInputStream()))) {
