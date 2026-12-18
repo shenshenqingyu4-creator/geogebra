@@ -56,3 +56,80 @@ jobs:
           name: javagiac-linux-arm64
           path: giac-linux-arm64-output/*
           if-no-files-found: error
+
+  assemble-original-classic5-linux-runtime:
+    needs:
+      - build-rootfs
+      - build-giac-linux-arm64
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Download ARM64 Linux userspace
+        uses: actions/download-artifact@v4
+        with:
+          name: ubuntu-noble-arm64-rootfs
+          path: runtime-artifacts/rootfs
+      - name: Download Linux ARM64 GIAC JNI
+        uses: actions/download-artifact@v4
+        with:
+          name: javagiac-linux-arm64
+          path: runtime-artifacts/giac
+      - name: Build unchanged GeoGebra Classic 5 desktop distribution
+        run: |
+          ./gradlew -p source/desktop :desktop:debugJars --no-daemon
+      - name: Assemble original desktop application inside Linux rootfs
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/geogebra-rootfs"
+          mkdir -p "$ROOT"
+          tar --zstd -xf runtime-artifacts/rootfs/ubuntu-noble-arm64-rootfs.tar.zst -C "$ROOT"
+          mkdir -p "$ROOT/opt/geogebra"
+          cp -v source/desktop/desktop/build/libs/*.jar "$ROOT/opt/geogebra/"
+          install -m 0755 runtime-artifacts/giac/libjavagiac64.so "$ROOT/opt/geogebra/libjavagiac64.so"
+          cat > "$ROOT/opt/geogebra/geogebra-classic5" <<'LAUNCHER'
+          #!/bin/sh
+          cd /opt/geogebra
+          exec /usr/bin/java \
+            --add-exports=java.base/java.lang=ALL-UNNAMED \
+            --add-exports=java.desktop/sun.awt=ALL-UNNAMED \
+            --add-exports=java.desktop/sun.java2d=ALL-UNNAMED \
+            --enable-native-access=ALL-UNNAMED \
+            -cp '/opt/geogebra/*:/opt/geogebra' \
+            org.geogebra.desktop.GeoGebra3D "$@"
+          LAUNCHER
+          chmod 0755 "$ROOT/opt/geogebra/geogebra-classic5"
+          printf '%s\n' "Original GeoGebra Classic 5 desktop JARs and Linux ARM64 GIAC JNI" > "$ROOT/opt/geogebra/BUILD-INFO.txt"
+          test -s "$ROOT/opt/geogebra/libjavagiac64.so"
+          find "$ROOT/opt/geogebra" -maxdepth 1 -type f -printf '%f %s bytes\n' | sort
+      - name: Smoke-test original GeoGebra process under Xvfb
+        run: |
+          set +e
+          sudo chroot "$RUNNER_TEMP/geogebra-rootfs" /usr/bin/xvfb-run -a \
+            /usr/bin/timeout 30s /opt/geogebra/geogebra-classic5 \
+            > "$RUNNER_TEMP/geogebra-launch.log" 2>&1
+          status=$?
+          cat "$RUNNER_TEMP/geogebra-launch.log"
+          if [ "$status" -eq 124 ]; then
+            echo "Original GeoGebra process remained alive for 30 seconds under Xvfb."
+            exit 0
+          fi
+          echo "Original GeoGebra launch exited with status $status."
+          exit "$status"
+      - name: Pack complete Linux ARM64 GeoGebra runtime
+        run: |
+          tar --numeric-owner --xattrs -C "$RUNNER_TEMP/geogebra-rootfs" -I 'zstd -T0 -10' -cf "$RUNNER_TEMP/geogebra-classic5-linux-arm64-runtime.tar.zst" .
+          sha256sum "$RUNNER_TEMP/geogebra-classic5-linux-arm64-runtime.tar.zst" > "$RUNNER_TEMP/geogebra-classic5-linux-arm64-runtime.tar.zst.sha256"
+      - name: Upload complete Linux ARM64 GeoGebra runtime
+        uses: actions/upload-artifact@v4
+        with:
+          name: geogebra-classic5-linux-arm64-runtime
+          path: |
+            ${{ runner.temp }}/geogebra-classic5-linux-arm64-runtime.tar.zst
+            ${{ runner.temp }}/geogebra-classic5-linux-arm64-runtime.tar.zst.sha256
+          if-no-files-found: error
+          compression-level: 0
