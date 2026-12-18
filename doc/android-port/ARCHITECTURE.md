@@ -106,3 +106,26 @@ The GIAC publication differs: the verified ARM64 library is in the Android
 AAR, while the existing published desktop GIAC native classifiers discovered
 so far are Windows AMD64, Linux AMD64, and macOS Universal. A Linux AArch64
 GIAC build for the embedded glibc runtime remains a separate build requirement.
+
+
+## ARM64 source and dependency validation (2026-12-18)
+
+A native `ubuntu-24.04-arm` GitHub Actions run completed successfully:
+
+- The unchanged Classic 5 desktop Java source set compiled with
+  ` :desktop:compileJava ` on AArch64.
+- The desktop `runtimeClasspath` resolved successfully on AArch64.
+- JOGL 2.6.0 and GlueGen 2.6.0 Linux AArch64 native artifacts were found.
+- The existing desktop GIAC native classifier for Linux AArch64 is not published
+  at the tested Maven coordinate.
+
+The compile result is important: the original Java desktop application does
+not need an Android-specific rewrite to compile for the ARM64 Linux JVM. It does
+not prove the runtime can open a window or create a GPU context.
+
+The separate `android-linux-runtime/` pipeline now builds a glibc Ubuntu ARM64
+userspace, tests Swing/AWT under Xvfb, and builds the missing Linux ARM64 GIAC
+JNI library from the separate `geogebra/giac` native source repository. The
+generated native library is named `libjavagiac64.so`, matching the unchanged
+Classic 5 Linux classpath loader. These native/rootfs jobs are still being
+validated; no successful combined Linux runtime artifact is claimed yet.
