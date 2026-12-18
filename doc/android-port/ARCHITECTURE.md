@@ -64,3 +64,25 @@ For text entry, use Android's InputMethod framework in the host and a narrow eve
 ## Current status
 
 This document records source inspection and the architecture gates. It is not evidence that an APK has been built or that the Linux ARM64 graphics/native stack has passed device testing. No UI redesign or upstream application behavior changes are authorized by this plan.
+
+
+## Verified GIAC Android native artifact (2026-12-18)
+
+The ARM64 GitHub Actions probe successfully retrieved the GeoGebra Maven
+publication `org.geogebra:giac-android:70523` from
+`https://repo.geogebra.net/releases`. The AAR contains:
+
+- `jni/arm64-v8a/libjavagiac.so` (18,865,640 bytes)
+- `jni/arm64-v8a/libc++_shared.so` (9,236,352 bytes)
+
+This confirms that an Android ARM64 GIAC shared library is published and can be
+packaged by AGP. It does **not** yet prove that the desktop `javagiac` Java
+wrapper can call this Android binary, that its exported JNI symbols match, or
+that the CAS initializes correctly on the target tablet. The AAR's
+`classes.jar` is only 22 bytes, so the Java wrapper remains a separate
+artifact/API concern.
+
+The Android host now declares the GIAC AAR and the matching
+`fr.ujf-grenoble:javagiac:70523` Java artifact as an integration experiment.
+The APK build must verify both Maven resolution and native packaging before
+this is treated as a working CAS integration.
