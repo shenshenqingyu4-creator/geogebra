@@ -17,13 +17,11 @@ sudo cp /etc/resolv.conf "$ROOT/etc/resolv.conf"
 # Mount the host pseudo-filesystems for chroot package configuration, then
 # unmount them before creating the distributable rootfs archive.
 cleanup_chroot_mounts() {
-  sudo umount -R "$ROOT/sys" 2>/dev/null || true
-  sudo umount -R "$ROOT/dev" 2>/dev/null || true
+  sudo umount "$ROOT/dev" 2>/dev/null || true
   sudo umount "$ROOT/proc" 2>/dev/null || true
 }
 sudo mount -t proc proc "$ROOT/proc"
-sudo mount --rbind /dev "$ROOT/dev"
-sudo mount --rbind /sys "$ROOT/sys"
+sudo mount --bind /dev "$ROOT/dev"
 trap cleanup_chroot_mounts EXIT
 
 sudo tee "$ROOT/etc/apt/sources.list.d/ubuntu.sources" >/dev/null <<'SOURCES'
@@ -47,15 +45,15 @@ sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install 
   libxinerama1 libxcursor1 libxfixes3 libxkbcommon0 \
   libgl1 libegl1 libgbm1 mesa-vulkan-drivers \
   libasound2t64 fontconfig fonts-noto-core fonts-noto-cjk \
-  procps iproute2
+  procps iproute2 xkb-data
 
 # GeoGebra's desktop UI must render CJK labels and accept Chinese input.
 sudo chroot "$ROOT" /bin/sh -c "sed -i 's/^# zh_CN.UTF-8 UTF-8/zh_CN.UTF-8 UTF-8/' /etc/locale.gen && locale-gen zh_CN.UTF-8"
 sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get clean
 sudo rm -rf "$ROOT/var/lib/apt/lists/"* "$ROOT/var/cache/apt/archives/"*
 sudo rm -f "$ROOT/usr/sbin/policy-rc.d" "$ROOT/etc/resolv.conf"
-sudo mkdir -p "$ROOT/opt/geogebra" "$ROOT/run" "$ROOT/tmp"
-sudo chmod 1777 "$ROOT/tmp"
+sudo mkdir -p "$ROOT/opt/geogebra" "$ROOT/run" "$ROOT/tmp/.X11-unix"
+sudo chmod 1777 "$ROOT/tmp" "$ROOT/tmp/.X11-unix"
 
 sudo file "$ROOT/usr/lib/jvm/java-17-openjdk-arm64/bin/java"
 sudo chroot "$ROOT" /usr/bin/java -version
@@ -95,6 +93,11 @@ sudo chroot "$ROOT" /usr/bin/xvfb-run -a -s '-screen 0 1280x800x24' /usr/bin/jav
 sudo rm -f "$ROOT/tmp/AwtSmoke.java"
 cleanup_chroot_mounts
 trap - EXIT
+if findmnt -rn -o TARGET | awk -v prefix="$ROOT/" 'index($0, prefix) == 1 { found=1 } END { exit !found }'; then
+  echo "A host filesystem is still mounted inside the Linux rootfs; refusing to archive it." >&2
+  findmnt -R "$ROOT" >&2 || true
+  exit 1
+fi
 
 OUT="$(dirname "$ROOT")/ubuntu-noble-arm64-rootfs.tar.zst"
 sudo tar --numeric-owner --xattrs -C "$ROOT" -I 'zstd -T0 -10' -cf "$OUT" .

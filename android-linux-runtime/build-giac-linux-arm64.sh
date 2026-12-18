@@ -18,7 +18,7 @@ python3 - <<'PY'
 from pathlib import Path
 p = Path("CMakeLists.txt")
 s = p.read_text()
-s = s.replace("src/jni/prebuilt/linux/x86-64/", "src/jni/prebuilt/linux/arm64/")
+s = s.replace("linux/x86-64/", "linux/arm64/")
 s = s.replace("-DSIZEOF_VOID_P=8", "-DSIZEOF_VOID_P=8 -DSIZEOF_LONG=8")
 p.write_text(s)
 PY

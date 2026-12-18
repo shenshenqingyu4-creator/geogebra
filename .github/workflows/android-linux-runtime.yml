@@ -240,7 +240,7 @@ jobs:
         working-directory: termux-x11
         run: |
           chmod +x gradlew
-          ./gradlew --no-daemon :lorie-app:assembleDefaultDebug
+          ./gradlew --no-daemon :lorie-app:assembleDefaultDebug :lorie:bundleDebugAar
       - name: Verify ARM64 Surface-backed X server library
         working-directory: termux-x11
         run: |
@@ -249,10 +249,14 @@ jobs:
           test -n "$apk"
           unzip -l "$apk" | tee "$RUNNER_TEMP/x11-apk-contents.txt"
           grep -q 'lib/arm64-v8a/libXlorie.so' "$RUNNER_TEMP/x11-apk-contents.txt"
+          aar=$(find lorie/build/outputs/aar -name '*.aar' -print -quit)
+          test -n "$aar"
+          unzip -l "$aar" | grep -q 'jni/arm64-v8a/libXlorie.so'
           mkdir -p "$RUNNER_TEMP/x11-probe"
           cp "$apk" "$RUNNER_TEMP/x11-probe/termux-x11-embedded-server-build-probe.apk"
+          cp "$aar" "$RUNNER_TEMP/x11-probe/lorie-surface-x11-arm64.aar"
       - uses: actions/upload-artifact@v4
         with:
           name: embedded-x11-arm64-build-probe
-          path: ${{ runner.temp }}/x11-probe/*.apk
+          path: ${{ runner.temp }}/x11-probe/*
           if-no-files-found: error
