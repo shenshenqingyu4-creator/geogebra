@@ -40,6 +40,38 @@ jobs:
           ./gradlew -p source/desktop :desktop:dependencies \
             --configuration runtimeClasspath --no-daemon
 
+      - name: Probe the declared Android GIAC artifact
+        shell: bash
+        run: |
+          set +e
+          base="https://repo.geogebra.net/releases/org/geogebra/giac-android/70523"
+          mkdir -p "$RUNNER_TEMP/giac-probe"
+          curl -fL --retry 2 "$base/giac-android-70523.pom" -o "$RUNNER_TEMP/giac-probe/giac.pom"
+          pom_status=$?
+          if [ "$pom_status" -eq 0 ]; then
+            echo "### giac-android POM" >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/giac-probe/giac.pom" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "giac-android POM was not available at the declared GeoGebra Maven coordinate." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          for ext in aar jar; do
+            url="$base/giac-android-70523.$ext"
+            out="$RUNNER_TEMP/giac-probe/giac.$ext"
+            if curl -fL --retry 1 "$url" -o "$out"; then
+              echo "### giac-android .$ext archive contents" >> "$GITHUB_STEP_SUMMARY"
+              if [ "$ext" = "aar" ]; then
+                unzip -l "$out" | tee -a "$GITHUB_STEP_SUMMARY"
+                unzip -q "$out" -d "$RUNNER_TEMP/giac-probe/unpacked"
+                find "$RUNNER_TEMP/giac-probe/unpacked" -type f | sort | tee -a "$GITHUB_STEP_SUMMARY"
+              else
+                jar tf "$out" | tee -a "$GITHUB_STEP_SUMMARY"
+              fi
+            fi
+          done
+          if [ "$pom_status" -ne 0 ]; then
+            echo "No artifact was verified; inspect the Maven publication coordinates before integration." 
+          fi
+
       - name: Resolve desktop build tasks
         run: |
           ./gradlew -p source/desktop :desktop:tasks --all --no-daemon
