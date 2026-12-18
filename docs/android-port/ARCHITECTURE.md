@@ -94,3 +94,18 @@ The primary CAS candidate is now GeoGebra's own Android GIAC artifact, not a Lin
 ## 3D renderer update
 
 The stock JOGL Android ARM64 build is not sufficient for the desktop renderer: upstream JOGL explicitly disables native AWT integration on Android and selects its Android/EGL NativeWindow backend rather than X11/GLX. GeoGebra's original Swing 3D component therefore still needs a dedicated Bionic AWT/GLX JOGL port or a compatible renderer adapter that leaves the original GeoGebra UI and mathematical behavior intact. See `JOGL_ANDROID_3D_COMPATIBILITY_SPIKE.md`.
+
+
+## Active CI route supersedes earlier runtime proposals
+
+The active implementation is now the Ubuntu 24.04 ARM64 glibc rootfs + Android ARM64 PRoot route, not the earlier Bionic OpenJDK 25 proposal. The rootfs includes OpenJDK 17. The repository's `java-conventions.gradle.kts` sets Java compilation to version 17; the desktop module's Java 25 setting applies to its Gradle `run` task, not the installed JAR bytecode target. Thus Java 17 is the correct current runtime baseline.
+
+The current integration path is:
+
+1. Android Activity owns the Termux:X11 `MainActivity`/LorieView and its Surface/input handling.
+2. The embedded `CmdEntryPoint` starts Xlorie from the same APK via `app_process`; its native library is loaded from the APK's extracted `nativeLibraryDir`.
+3. Android ARM64 PRoot starts the Ubuntu ARM64 glibc rootfs and binds the same app-private temporary directory to Linux `/tmp`.
+4. Linux OpenJDK 17 first runs `AwtSurfaceSmoke.java` against that display. The unchanged GeoGebra desktop entry point is launched only after the smoke test succeeds.
+5. The original desktop JARs and Linux GIAC JNI remain separate from the Android Host and are not rewritten.
+
+This is the active route to validate. The Bionic OpenJDK 25 experiment remains a fallback/reference only.
