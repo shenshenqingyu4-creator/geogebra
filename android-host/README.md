@@ -29,6 +29,18 @@ the debug APK and publishes it as a workflow artifact.
   The result is diagnostic only; it does not imply that the desktop app is
   connected to the host.
 
+## Linux runtime direction
+
+The desktop application remains the original GeoGebra Classic 5 program. The
+Android-specific code is confined to this separate host module. The Linux
+userspace build is maintained under `android-linux-runtime/`; it is intended
+to provide glibc, OpenJDK and the Linux desktop libraries required by the
+unchanged desktop application.
+
+The intended launch chain is Android Activity → embedded ARM64 Linux
+userspace → Linux ARM64 JVM → original GeoGebra desktop entry point. The
+Android host must not fork, reimplement, or redesign the GeoGebra application.
+
 ## Deliberate non-claims
 
 The prototype does **not** yet launch GeoGebra. The pointer and IME event sinks
