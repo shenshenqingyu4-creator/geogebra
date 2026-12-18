@@ -148,7 +148,9 @@ jobs:
           OUT="$RUNNER_TEMP/geogebra-classic5-linux-arm64-runtime.tar.zst"
           test -x "$ROOT/opt/geogebra/geogebra-classic5"
           test -s "$ROOT/opt/geogebra/libjavagiac64.so"
-          tar --numeric-owner --xattrs -C "$ROOT" -I 'zstd -T0 -6 --long=27' -cf "$OUT" .
+          # Rootfs files are root-owned (including preferences created by the chroot smoke test).
+          # Run tar as root so the complete original Linux userspace can be archived.
+          sudo tar --numeric-owner --xattrs -C "$ROOT" -I 'zstd -T0 -6 --long=27' -cf "$OUT" .
           test -s "$OUT"
           zstd -t "$OUT"
           sha256sum "$OUT" | tee "$OUT.sha256"
