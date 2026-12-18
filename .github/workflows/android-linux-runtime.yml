@@ -209,6 +209,10 @@ jobs:
           gradle-version: "8.9"
       - name: Install Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The legacy "tools" SDK package no longer exists in Google's repository.
+          # Install only platform-tools here; the required platform/build-tools are pinned below.
+          packages: platform-tools
       - name: Install Android build platform
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
       - name: Download complete Linux ARM64 GeoGebra runtime
