@@ -12,6 +12,20 @@ sudo rm -rf "$ROOT"
 sudo mkdir -p "$ROOT"
 sudo debootstrap --arch="$ARCH" --variant=minbase "$SUITE" "$ROOT" "$MIRROR"
 sudo cp /etc/resolv.conf "$ROOT/etc/resolv.conf"
+
+# OpenJDK's package post-install hooks invoke Java tools which require /proc.
+# Mount the host pseudo-filesystems for chroot package configuration, then
+# unmount them before creating the distributable rootfs archive.
+cleanup_chroot_mounts() {
+  sudo umount -R "$ROOT/sys" 2>/dev/null || true
+  sudo umount -R "$ROOT/dev" 2>/dev/null || true
+  sudo umount "$ROOT/proc" 2>/dev/null || true
+}
+sudo mount -t proc proc "$ROOT/proc"
+sudo mount --rbind /dev "$ROOT/dev"
+sudo mount --rbind /sys "$ROOT/sys"
+trap cleanup_chroot_mounts EXIT
+
 sudo tee "$ROOT/etc/apt/sources.list.d/ubuntu.sources" >/dev/null <<'SOURCES'
 Types: deb
 URIs: https://ports.ubuntu.com/ubuntu-ports
@@ -79,6 +93,8 @@ public class AwtSmoke {
 JAVA
 sudo chroot "$ROOT" /usr/bin/xvfb-run -a -s '-screen 0 1280x800x24' /usr/bin/java /tmp/AwtSmoke.java
 sudo rm -f "$ROOT/tmp/AwtSmoke.java"
+cleanup_chroot_mounts
+trap - EXIT
 
 OUT="$(dirname "$ROOT")/ubuntu-noble-arm64-rootfs.tar.zst"
 sudo tar --numeric-owner --xattrs -C "$ROOT" -I 'zstd -T0 -10' -cf "$OUT" .
