@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT="${1:-$PWD/build/rootfs}"
+ARCH=arm64
+SUITE=noble
+MIRROR=https://ports.ubuntu.com/ubuntu-ports
+
+sudo apt-get update
+sudo apt-get install -y debootstrap zstd binutils
+sudo rm -rf "$ROOT"
+sudo mkdir -p "$ROOT"
+sudo debootstrap --arch="$ARCH" --variant=minbase "$SUITE" "$ROOT" "$MIRROR"
+sudo cp /etc/resolv.conf "$ROOT/etc/resolv.conf"
+sudo install -m 0755 /dev/stdin "$ROOT/usr/sbin/policy-rc.d" <<'POLICY'
+#!/bin/sh
+exit 101
+POLICY
+
+sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
+sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+  ca-certificates locales tzdata \
+  openjdk-17-jre-headless \
+  xvfb xauth x11-utils x11-xserver-utils \
+  libx11-6 libxext6 libxrender1 libxtst6 libxi6 libxrandr2 \
+  libxinerama1 libxcursor1 libxfixes3 libxkbcommon0 \
+  libgl1 libegl1 libgbm1 mesa-vulkan-drivers \
+  libasound2t64 fontconfig fonts-noto-core fonts-noto-cjk \
+  procps iproute2
+
+sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get clean
+sudo rm -rf "$ROOT/var/lib/apt/lists/"* "$ROOT/var/cache/apt/archives/"*
+sudo rm -f "$ROOT/usr/sbin/policy-rc.d" "$ROOT/etc/resolv.conf"
+sudo mkdir -p "$ROOT/opt/geogebra" "$ROOT/run" "$ROOT/tmp"
+sudo chmod 1777 "$ROOT/tmp"
+
+sudo file "$ROOT/usr/lib/jvm/java-17-openjdk-arm64/bin/java"
+sudo chroot "$ROOT" /usr/bin/java -version
+sudo chroot "$ROOT" /usr/bin/Xvfb -help >/dev/null 2>&1 || true
+
+OUT="$(dirname "$ROOT")/ubuntu-noble-arm64-rootfs.tar.zst"
+sudo tar --numeric-owner --xattrs -C "$ROOT" -I 'zstd -T0 -10' -cf "$OUT" .
+sudo chown "$(id -u):$(id -g)" "$OUT"
+sha256sum "$OUT" > "$OUT.sha256"
