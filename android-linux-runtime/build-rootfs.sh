@@ -27,7 +27,7 @@ POLICY
 sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get update
 sudo chroot "$ROOT" /usr/bin/env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
   ca-certificates locales tzdata \
-  openjdk-17-jre-headless \
+  openjdk-17-jre \
   xvfb xauth x11-utils x11-xserver-utils \
   libx11-6 libxext6 libxrender1 libxtst6 libxi6 libxrandr2 \
   libxinerama1 libxcursor1 libxfixes3 libxkbcommon0 \
