@@ -67,7 +67,7 @@ jobs:
                 file "$RUNNER_TEMP/giac-probe/unpacked/jni/arm64-v8a/libjavagiac.so" | tee -a "$GITHUB_STEP_SUMMARY"
                 readelf -h "$RUNNER_TEMP/giac-probe/unpacked/jni/arm64-v8a/libjavagiac.so" | tee -a "$GITHUB_STEP_SUMMARY"
                 echo "### Exported JNI symbols (sample)" >> "$GITHUB_STEP_SUMMARY"
-                nm -D --defined-only "$RUNNER_TEMP/giac-probe/unpacked/jni/arm64-v8a/libjavagiac.so" | grep -E 'Java_|JNI_OnLoad' | head -80 | tee -a "$GITHUB_STEP_SUMMARY"
+                nm -D --defined-only "$RUNNER_TEMP/giac-probe/unpacked/jni/arm64-v8a/libjavagiac.so" | grep -E 'Java_javagiac_giacJNI_(new|delete|context|gen)' | tee -a "$GITHUB_STEP_SUMMARY" || true
               else
                 jar tf "$out" | tee -a "$GITHUB_STEP_SUMMARY"
               fi
