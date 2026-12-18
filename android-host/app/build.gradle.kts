@@ -14,6 +14,12 @@ android {
         versionName = "0.1.0-dev"
     }
 
+    sourceSets {
+        getByName("main") {
+            java.srcDir(rootProject.file("../source/shared/giac-jni/src/main/java"))
+        }
+    }
+
     packaging {
         jniLibs {
             useLegacyPackaging = false
@@ -27,8 +33,7 @@ android {
 }
 
 dependencies {
-    // GeoGebra publishes the Android ARM64 JNI binary separately from the
-    // desktop Java wrapper. Keep both at the same release version.
+    // Use the exact SWIG Java wrapper source shipped with this GeoGebra fork;
+    // the Android AAR contributes only the arm64-v8a JNI shared libraries.
     implementation("org.geogebra:giac-android:70523")
-    implementation("fr.ujf-grenoble:javagiac:70523")
 }
