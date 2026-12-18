@@ -68,3 +68,19 @@ Review GeoGebra's current licensing terms before distributing binaries or bundli
 - All runtime components are bundled or installed as part of the APK's own setup.
 - 2D, 3D, CAS, pointer input, keyboard/IME, and file I/O are individually verified.
 - Performance claims distinguish actual GPU acceleration from software rendering.
+
+
+## Architecture update — preferred implementation path
+
+The original architecture above described a generic ARM64 Linux JVM and local X server as the target. Source audits have now identified more concrete Android-native candidates:
+
+- **JVM:** Termux OpenJDK 25.0.5.1 for Android/Bionic, merged with its `openjdk-25-x` X11 subpackage. The X11 subpackage contains `java.desktop.jmod` and `libawt_xawt.so`. This replaces the initial glibc Linux JRE as the primary candidate.
+- **X server:** extract the in-process X.Org server + Android EGL/GLES renderer from Termux:X11's `libXlorie.so`. Its JNI entry point calls `lorieStartServer`, which starts the X server thread in the Android process. The Termux companion package, app_process bootstrap and broadcast handoff must be removed/replaced by a direct Activity-owned host interface.
+- **Standalone packaging:** both components must be relocated into the GeoGebra app-private directory; no Termux package, PRoot, VNC or external X server may be required.
+
+Detailed source findings and extraction gates are recorded in:
+- `TERMUX_OPENJDK25_X11_RUNTIME_SPIKE.md`
+- `STANDALONE_XLORIE_EXTRACTION_PLAN.md`
+- `DISPLAY_SERVER_SPIKE.md`
+
+The AWT/X11 and JOGL/GLX gates remain unpassed. The final Android GLES compositor must not be confused with GeoGebra's own 3D renderer.
