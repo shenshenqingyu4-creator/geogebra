@@ -129,3 +129,24 @@ JNI library from the separate `geogebra/giac` native source repository. The
 generated native library is named `libjavagiac64.so`, matching the unchanged
 Classic 5 Linux classpath loader. These native/rootfs jobs are still being
 validated; no successful combined Linux runtime artifact is claimed yet.
+
+
+## Android X11 display-server investigation
+
+Two source-level candidates were inspected:
+
+- `termux/termux-x11` is a real Android NDK/Xorg server. Its `LorieView`
+  renders the X server output through an Android `SurfaceView`/OpenGL path and
+  already contains Android IME and pointer-input handling. Its documented
+  distribution, however, consists of an Android add-on app plus a companion
+  Termux package. The standalone-host integration must extract the reusable
+  server, renderer, and launch path into this application's process; simply
+  depending on the published app would violate the no-companion-app constraint.
+  Its project is GPL-3.0 and must be handled accordingly.
+- `N-Olbert/TouchX11` is MIT-licensed and has an Android frontend, but its own
+  README documents missing X11 extensions and performance limitations. It is
+  not a suitable default for a full-featured GeoGebra desktop workload.
+
+The next display-layer implementation should be based on an embedded Android
+Surface-backed X server, not a separate X server APK, VNC, or a redesigned
+GeoGebra canvas. The original desktop application remains a Linux JVM process.
