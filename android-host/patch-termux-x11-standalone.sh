@@ -37,3 +37,25 @@ if "GEOGEBRA_XLORIE_LIBRARY" not in source:
 PY
 
 grep -q 'GEOGEBRA_XLORIE_LIBRARY' "$JAVA_FILE"
+
+# The upstream Termux:X11 client and server both use TCP port 7892.
+# Give the embedded server a private port so an installed/running standalone
+# Termux:X11 instance cannot capture the embedded LorieView's connection knock.
+HEADER_FILE="$ROOT/lorie/src/main/cpp/lorie/lorie.h"
+python3 - "$HEADER_FILE" <<'PY'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+source = source.replace("#define PORT 7892", "#define PORT 17892")
+source = source.replace("#define DOCUMENT_PORT_BASE 7900", "#define DOCUMENT_PORT_BASE 17900")
+if "#define PORT 17892" not in source:
+    raise SystemExit("Could not set the standalone X11 knock port")
+if "#define DOCUMENT_PORT_BASE 17900" not in source:
+    raise SystemExit("Could not set the standalone X11 document port")
+path.write_text(source)
+PY
+
+grep -q '^#define PORT 17892 "$HEADER_FILE"
+grep -q '^#define DOCUMENT_PORT_BASE 17900 "$HEADER_FILE"
