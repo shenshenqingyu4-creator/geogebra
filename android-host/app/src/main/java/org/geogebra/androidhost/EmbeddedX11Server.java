@@ -18,7 +18,10 @@ public final class EmbeddedX11Server {
     private EmbeddedX11Server() {}
 
     public static synchronized File prepareSharedTmp(Context context) throws IOException {
-        File sharedTmp = new File(context.getCacheDir(), "x11-tmp");
+        // A PID-scoped endpoint prevents a dead process's stale X0 socket from
+        // being mistaken for a live server after Android recreates the app process.
+        File sharedTmp = new File(context.getCacheDir(),
+                "x11-tmp-" + android.os.Process.myPid());
         File socketDir = new File(sharedTmp, ".X11-unix");
         if (!socketDir.isDirectory() && !socketDir.mkdirs() && !socketDir.isDirectory()) {
             throw new IOException("Cannot create shared X11 temporary directory: " + socketDir);
@@ -53,6 +56,22 @@ public final class EmbeddedX11Server {
         serverProcess = builder.start();
         Log.i(TAG, "Started embedded X11 server from " + apk + " using " + sharedTmp);
         return serverProcess;
+    }
+
+    public static synchronized void stop() {
+        if (serverProcess == null) return;
+        if (serverProcess.isAlive()) {
+            serverProcess.destroy();
+            try {
+                if (!serverProcess.waitFor(1500, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    serverProcess.destroyForcibly();
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                serverProcess.destroyForcibly();
+            }
+        }
+        serverProcess = null;
     }
 
     public static void awaitDisplay(File sharedTmp, Process process, long timeoutMillis)
