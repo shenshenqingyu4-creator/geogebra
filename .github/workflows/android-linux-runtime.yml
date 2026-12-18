@@ -96,6 +96,7 @@ jobs:
           mkdir -p "$ROOT/opt/geogebra"
           cp -v source/desktop/desktop/build/install/desktop/lib/*.jar "$ROOT/opt/geogebra/"
           install -m 0755 runtime-artifacts/giac/libjavagiac64.so "$ROOT/opt/geogebra/libjavagiac64.so"
+          install -m 0644 android-host/linux/AwtSurfaceSmoke.java "$ROOT/opt/geogebra/AwtSurfaceSmoke.java"
           cat > "$ROOT/opt/geogebra/geogebra-classic5" <<'LAUNCHER'
           #!/bin/sh
           cd /opt/geogebra
