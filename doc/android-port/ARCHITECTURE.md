@@ -86,3 +86,23 @@ The Android host now declares the GIAC AAR and the matching
 `fr.ujf-grenoble:javagiac:70523` Java artifact as an integration experiment.
 The APK build must verify both Maven resolution and native packaging before
 this is treated as a working CAS integration.
+
+
+## Verified Linux ARM64 JOGL/GlueGen artifacts
+
+The ARM64 runner verified that Maven Central serves both
+`org.jogamp.jogl:jogl-all:2.6.0:natives-linux-aarch64` and
+`org.jogamp.gluegen:gluegen-rt:2.6.0:natives-linux-aarch64`. The desktop
+variant helper and desktop runtime configuration now include these Linux
+AArch64 classifiers.
+
+These are **Linux AArch64** native artifacts for a glibc Linux JVM. They are
+not Android `arm64-v8a` libraries and must not be loaded directly into the
+Android process. Their availability removes one dependency-resolution blocker
+for a packaged Linux ARM64 runtime, but does not solve the Android GPU/display
+bridge or prove Adreno acceleration.
+
+The GIAC publication differs: the verified ARM64 library is in the Android
+AAR, while the existing published desktop GIAC native classifiers discovered
+so far are Windows AMD64, Linux AMD64, and macOS Universal. A Linux AArch64
+GIAC build for the embedded glibc runtime remains a separate build requirement.
