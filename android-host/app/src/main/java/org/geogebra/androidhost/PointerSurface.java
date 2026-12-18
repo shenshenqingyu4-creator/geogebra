@@ -25,6 +25,7 @@ public final class PointerSurface extends View {
         public static final int UP = 2;
         public static final int SECONDARY_CLICK = 3;
         public static final int SCROLL = 4;
+        public static final int MIDDLE_CLICK = 5;
 
         public final int type;
         public final float x;
@@ -54,6 +55,8 @@ public final class PointerSurface extends View {
     private boolean dragging;
     private boolean secondarySent;
     private boolean primaryDown;
+    private boolean hardwareMouseDown;
+    private int activeButton = 1;
     private boolean pointerVisible;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable longPress = () -> {
@@ -98,9 +101,22 @@ public final class PointerSurface extends View {
                 dragging = false;
                 secondarySent = false;
                 primaryDown = false;
+                hardwareMouseDown = (event.getSource()
+                        & android.view.InputDevice.SOURCE_MOUSE)
+                        == android.view.InputDevice.SOURCE_MOUSE;
+                int buttons = event.getButtonState();
+                activeButton = (buttons & MotionEvent.BUTTON_SECONDARY) != 0 ? 3
+                        : (buttons & MotionEvent.BUTTON_TERTIARY) != 0 ? 2 : 1;
                 moveTo(downX, downY);
                 handler.removeCallbacks(longPress);
-                handler.postDelayed(longPress, 550);
+                if (hardwareMouseDown) {
+                    if (activeButton == 1) {
+                        emit(PointerEvent.DOWN, 1, 0, 0);
+                        primaryDown = true;
+                    }
+                } else {
+                    handler.postDelayed(longPress, 550);
+                }
                 return true;
             case MotionEvent.ACTION_MOVE:
                 if (event.getHistorySize() > 0) {
@@ -109,7 +125,8 @@ public final class PointerSurface extends View {
                     }
                 }
                 moveTo(event.getX(), event.getY());
-                if (!dragging && Math.hypot(event.getX() - downX, event.getY() - downY) > 8) {
+                if (!hardwareMouseDown && !dragging
+                        && Math.hypot(event.getX() - downX, event.getY() - downY) > 8) {
                     dragging = true;
                     handler.removeCallbacks(longPress);
                     emit(PointerEvent.DOWN, 1, 0, 0);
@@ -119,13 +136,22 @@ public final class PointerSurface extends View {
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
                 handler.removeCallbacks(longPress);
-                if (action == MotionEvent.ACTION_UP && !dragging && !secondarySent) {
+                if (hardwareMouseDown) {
+                    if (primaryDown) {
+                        emit(PointerEvent.UP, 1, 0, 0);
+                    } else if (action == MotionEvent.ACTION_UP && activeButton == 3) {
+                        emit(PointerEvent.SECONDARY_CLICK, 3, 0, 0);
+                    } else if (action == MotionEvent.ACTION_UP && activeButton == 2) {
+                        emit(PointerEvent.MIDDLE_CLICK, 2, 0, 0);
+                    }
+                } else if (action == MotionEvent.ACTION_UP && !dragging && !secondarySent) {
                     emit(PointerEvent.DOWN, 1, 0, 0);
                     emit(PointerEvent.UP, 1, 0, 0);
                 } else if (primaryDown) {
                     emit(PointerEvent.UP, 1, 0, 0);
                 }
                 primaryDown = false;
+                hardwareMouseDown = false;
                 dragging = false;
                 return true;
             default:
