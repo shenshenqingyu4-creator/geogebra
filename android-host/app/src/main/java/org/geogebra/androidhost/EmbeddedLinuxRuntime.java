@@ -29,7 +29,7 @@ import java.util.List;
  */
 public final class EmbeddedLinuxRuntime {
     private static final String ROOTFS_ASSET =
-            "linux-runtime/ubuntu-noble-arm64-rootfs.tar.zst";
+            "linux-runtime/geogebra-classic5-linux-arm64-runtime.tar.zst";
     private static final String PROOT_ASSET = "linux-runtime/proot";
 
     private final Context context;
@@ -107,6 +107,10 @@ public final class EmbeddedLinuxRuntime {
         command.add("LANG=zh_CN.UTF-8");
         command.add("LC_ALL=zh_CN.UTF-8");
         command.add("java");
+        command.add("--add-exports=java.base/java.lang=ALL-UNNAMED");
+        command.add("--add-exports=java.desktop/sun.awt=ALL-UNNAMED");
+        command.add("--add-exports=java.desktop/sun.java2d=ALL-UNNAMED");
+        command.add("--enable-native-access=ALL-UNNAMED");
         command.add("-Djava.library.path=/opt/geogebra");
         command.add("-cp");
         command.add("/opt/geogebra/*");
