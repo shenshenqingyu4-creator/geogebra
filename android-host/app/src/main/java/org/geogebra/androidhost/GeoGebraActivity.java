@@ -13,6 +13,7 @@ import java.io.File;
  */
 public final class GeoGebraActivity extends MainActivity {
     private static final String TAG = "GeoGebraClassic5";
+    private volatile Process desktopProcess;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -35,6 +36,7 @@ public final class GeoGebraActivity extends MainActivity {
             EmbeddedX11Server.awaitDisplay(sharedTmp, x11, 45_000);
 
             Process geogebra = runtime.launchGeoGebra(":0", sharedTmp);
+            desktopProcess = geogebra;
             Log.i(TAG, "Original GeoGebra Classic 5 desktop process started.");
             Thread logDrain = new Thread(() -> {
                 try (java.io.BufferedReader reader = new java.io.BufferedReader(
@@ -49,6 +51,27 @@ public final class GeoGebraActivity extends MainActivity {
             logDrain.start();
         } catch (Throwable error) {
             Log.e(TAG, "Embedded desktop startup failed", error);
+            Process process = desktopProcess;
+            if (process != null) process.destroy();
+            EmbeddedX11Server.stop();
         }
+    }
+
+    @Override
+    protected void onDestroy() {
+        Process process = desktopProcess;
+        if (process != null && process.isAlive()) {
+            process.destroy();
+            try {
+                if (!process.waitFor(1500, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                    process.destroyForcibly();
+                }
+            } catch (InterruptedException interrupted) {
+                Thread.currentThread().interrupt();
+                process.destroyForcibly();
+            }
+        }
+        EmbeddedX11Server.stop();
+        super.onDestroy();
     }
 }
