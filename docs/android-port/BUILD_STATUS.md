@@ -86,3 +86,17 @@ The following run/artifact evidence supersedes the earlier table where more spec
 - Final runtime packaging now installs `zstd` explicitly, verifies the resulting archive, and checks the expected launcher/GIAC files before upload.
 
 **Current truth:** the small Host APK has been built successfully once; the full standalone APK still has not been generated. The embedded Linux AWT-to-Android-Surface path is not yet verified on physical hardware. Do not describe the current work as a finished GeoGebra port.
+
+
+## Live reconciliation — 2026-12-18, 14:18 UTC
+
+Runtime workflow [50312811721](https://github.com/shenshenqingyu4-creator/geogebra/actions/runs/50312811721) has now completed all four prerequisite jobs:
+
+- Ubuntu ARM64 rootfs: success; artifact `ubuntu-noble-arm64-rootfs`, 363,172,568 bytes, SHA-256 `cc85b1ff5e71878cdc16479e63f3ee62957a63e412a82d4b03c40d97555a538d`.
+- Android ARM64 PRoot: success; artifact `proot-android-arm64`, 159,308 bytes, SHA-256 `0df0f7d5c2caa058dc761a453a70144c475bdcdd3e969a710d048d65f5bf8bdf`.
+- Linux ARM64 GIAC JNI: success; artifact `javagiac-linux-arm64`, 9,409,138 bytes, SHA-256 `57a535d02234fe972e1fe5abce144fff8d0006d11893a3f97c6ed53e42973662`.
+- Termux:X11 Surface AAR probe: success; artifact `embedded-x11-arm64-build-probe`, 12,641,633 bytes, SHA-256 `3b91efc983e6a57b2064bc73b6f9de81c57622d589592f41ecc2ab72713fc1e5`. The job completed its ARM64 library verification and artifact upload.
+
+The dependent `assemble-original-classic5-linux-runtime` job is now running its `Build unchanged GeoGebra Classic 5 desktop distribution` step. Its subsequent steps—runtime assembly, original GeoGebra under Xvfb, archive packing, and upload—have not yet completed. No complete Linux runtime artifact or standalone APK is available from this run yet.
+
+The Android Host's existing startup code gates GeoGebra launch on the Linux JVM printing `AWT_SURFACE_SMOKE_PASS`; the smoke test verifies non-headless AWT and a visible Swing frame. It does not yet exercise mouse/keyboard interaction or Activity pause/resume, and no physical-tablet Surface test has been recorded. Keep those as separate later validation gates.
