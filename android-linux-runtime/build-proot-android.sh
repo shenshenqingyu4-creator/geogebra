@@ -60,6 +60,7 @@ git clone --depth 1 --branch v5.1.107.105 https://github.com/termux/proot.git pr
 sed -i '1i #include <string.h>' proot-src/src/extension/ashmem_memfd/ashmem_memfd.c
 make -C proot-src/src -j"$(nproc)" \
   CC="$CC" LD="$CC" AR="$AR" STRIP="$STRIP" \
+  OBJCOPY="$TOOLCHAIN/llvm-objcopy" OBJDUMP="$TOOLCHAIN/llvm-objdump" \
   CPPFLAGS="-D_FILE_OFFSET_BITS=64 -D_GNU_SOURCE -DARG_MAX=131072 -DVERSION=\\\"5.1.107.105\\\" -I. -I$WORK/proot-src/src -I$PREFIX/include" \
   CFLAGS="-O2 -Wall -Wextra -fPIC" \
   LDFLAGS="-L$PREFIX/lib -Wl,-Bstatic -ltalloc -Wl,-Bdynamic -Wl,-z,noexecstack"
