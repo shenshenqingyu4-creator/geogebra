@@ -12,7 +12,10 @@ gradle --no-daemon :app:assembleDebug
 ```
 
 The GitHub Actions workflow `.github/workflows/android-host-build.yml` builds
-the debug APK and publishes it as a workflow artifact.
+the small host/input prototype APK. The embedded Linux pipeline
+`.github/workflows/android-linux-runtime.yml` also has a standalone-APK job;
+it bundles the complete Linux ARM64 runtime archive and the Android ARM64 PRoot
+binary into the APK once the rootfs and Linux GIAC build jobs pass.
 
 ## Current implementation
 
@@ -26,8 +29,13 @@ the debug APK and publishes it as a workflow artifact.
 - The host packages the published GeoGebra GIAC Android AAR and compiles the
   exact SWIG Java wrapper sources from `source/shared/giac-jni`. A startup
   smoke-test path evaluates `1+1` through that existing Java API.
-  The result is diagnostic only; it does not imply that the desktop app is
-  connected to the host.
+- `EmbeddedLinuxRuntime` installs the bundled Zstandard-compressed Ubuntu ARM64
+  rootfs into private app storage, extracts the archive safely, stages the
+  Android ARM64 PRoot executable, and provides a launch method for the original
+  desktop entry point. It passes the original JVM module-export/native-access
+  flags and points JNI loading at the original Linux application directory.
+- The Android host prototype APK build passes after compiling this installer.
+  PRoot itself now builds successfully as an Android ARM64 executable.
 
 ## Linux runtime direction
 
@@ -43,20 +51,22 @@ Android host must not fork, reimplement, or redesign the GeoGebra application.
 
 ## Deliberate non-claims
 
-The prototype does **not** yet launch GeoGebra. The pointer and IME event sinks
-are not connected to a Linux display session. No Linux root filesystem, Java
-runtime, X11 server, AWT backend, or JOGL/GlueGen ARM64 libraries are packaged.
-The GIAC AAR is an Android ARM64 JNI candidate, but its runtime ABI has not yet
-been validated on a physical device. The debug APK is therefore a host/input
-prototype, not a usable GeoGebra port.
+The application still does **not** yet launch GeoGebra on the Android display.
+The pointer and IME event sinks are not connected to a Linux display session.
+The standalone-APK job is conditional on successful rootfs and Linux GIAC
+builds; the Android PRoot build and host Java compilation have passed, but the
+rootfs and glibc Linux ARM64 GIAC jobs are still being validated. Most
+importantly, the embedded X11 server/Android Surface renderer and AWT-to-Surface
+path have not been integrated. The smaller host APK remains a prototype, not a
+usable GeoGebra port.
 
 ## Next integration gates
 
-1. Select and package a legally redistributable ARM64 Linux userspace/runtime.
-2. Prove a self-contained AWT-compatible window/display server on Android.
-3. Build and validate JOGL/GlueGen ARM64 against the selected display and GPU path.
-4. Resolve GIAC JNI ABI/API compatibility with the desktop CAS entry points.
-5. Connect pointer and IME sinks to the display session, including clipboard,
-   file chooser, resize, focus, and lifecycle behavior.
-6. Run the unmodified Classic 5 application and feature regression suite on
-   physical ARM64 hardware.
+1. Finish and validate the Ubuntu ARM64 rootfs and glibc Linux ARM64 GIAC build.
+2. Integrate a self-contained Android Surface-backed X11 server in this APK;
+   no Termux or separate X11 companion app is allowed.
+3. Prove the Linux AWT window path and JOGL/GlueGen rendering on the Adreno GPU.
+4. Connect pointer, keyboard, IME, clipboard, file chooser, resize, focus, and
+   Android lifecycle behavior to that display session.
+5. Launch the unmodified Classic 5 application and run its feature regression
+   suite on physical ARM64 hardware.
