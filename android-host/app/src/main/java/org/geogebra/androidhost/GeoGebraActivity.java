@@ -14,6 +14,7 @@ import java.io.File;
 public final class GeoGebraActivity extends MainActivity {
     private static final String TAG = "GeoGebraClassic5";
     private volatile Process desktopProcess;
+    private volatile Process awtSmokeProcess;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -35,6 +36,20 @@ public final class GeoGebraActivity extends MainActivity {
             Process x11 = EmbeddedX11Server.start(this, rootfs, sharedTmp);
             EmbeddedX11Server.awaitDisplay(sharedTmp, x11, 45_000);
 
+            Process smoke = runtime.launchAwtSmoke(":0", sharedTmp);
+            awtSmokeProcess = smoke;
+            if (!smoke.waitFor(30, java.util.concurrent.TimeUnit.SECONDS)) {
+                smoke.destroyForcibly();
+                throw new IllegalStateException("Linux AWT/X11 smoke test timed out");
+            }
+            String smokeLog = runtime.readAwtSmokeLog();
+            Log.i(TAG, "Linux AWT/X11 smoke test output: " + smokeLog);
+            if (smoke.exitValue() != 0 || !smokeLog.contains("AWT_SURFACE_SMOKE_PASS")) {
+                throw new IllegalStateException("Linux AWT/X11 smoke test failed with exit "
+                        + smoke.exitValue() + ": " + smokeLog);
+            }
+            awtSmokeProcess = null;
+
             Process geogebra = runtime.launchGeoGebra(":0", sharedTmp);
             desktopProcess = geogebra;
             Log.i(TAG, "Original GeoGebra Classic 5 desktop process started.");
@@ -51,6 +66,8 @@ public final class GeoGebraActivity extends MainActivity {
             logDrain.start();
         } catch (Throwable error) {
             Log.e(TAG, "Embedded desktop startup failed", error);
+            Process smoke = awtSmokeProcess;
+            if (smoke != null) smoke.destroyForcibly();
             Process process = desktopProcess;
             if (process != null) process.destroy();
             EmbeddedX11Server.stop();
@@ -59,6 +76,8 @@ public final class GeoGebraActivity extends MainActivity {
 
     @Override
     protected void onDestroy() {
+        Process smoke = awtSmokeProcess;
+        if (smoke != null && smoke.isAlive()) smoke.destroyForcibly();
         Process process = desktopProcess;
         if (process != null && process.isAlive()) {
             process.destroy();
