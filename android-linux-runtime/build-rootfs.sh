@@ -38,6 +38,39 @@ sudo file "$ROOT/usr/lib/jvm/java-17-openjdk-arm64/bin/java"
 sudo chroot "$ROOT" /usr/bin/java -version
 sudo chroot "$ROOT" /usr/bin/Xvfb -help >/dev/null 2>&1 || true
 
+# Exercise the Linux Swing/AWT stack in a virtual X11 display before packaging.
+sudo tee "$ROOT/tmp/AwtSmoke.java" >/dev/null <<'JAVA'
+import java.awt.GraphicsEnvironment;
+import java.awt.Robot;
+import java.awt.Rectangle;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.SwingUtilities;
+
+public class AwtSmoke {
+    public static void main(String[] args) throws Exception {
+        if (GraphicsEnvironment.isHeadless()) throw new IllegalStateException("headless AWT");
+        SwingUtilities.invokeAndWait(() -> {
+            JFrame frame = new JFrame("GeoGebra Linux AWT smoke test");
+            frame.setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
+            frame.add(new JLabel("Swing/AWT initialized"));
+            frame.setSize(480, 160);
+            frame.setLocation(20, 20);
+            frame.setVisible(true);
+        });
+        Thread.sleep(500);
+        var image = new Robot().createScreenCapture(new Rectangle(0, 0, 640, 480));
+        if (image.getWidth() != 640 || image.getHeight() != 480) {
+            throw new IllegalStateException("AWT Robot capture failed");
+        }
+        System.out.println("PASS: Swing window created and AWT Robot captured X11 framebuffer");
+        System.exit(0);
+    }
+}
+JAVA
+sudo chroot "$ROOT" /usr/bin/xvfb-run -a -s '-screen 0 1280x800x24' /usr/bin/java /tmp/AwtSmoke.java
+sudo rm -f "$ROOT/tmp/AwtSmoke.java"
+
 OUT="$(dirname "$ROOT")/ubuntu-noble-arm64-rootfs.tar.zst"
 sudo tar --numeric-owner --xattrs -C "$ROOT" -I 'zstd -T0 -10' -cf "$OUT" .
 sudo chown "$(id -u):$(id -g)" "$OUT"
