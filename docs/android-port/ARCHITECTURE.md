@@ -84,3 +84,8 @@ Detailed source findings and extraction gates are recorded in:
 - `DISPLAY_SERVER_SPIKE.md`
 
 The AWT/X11 and JOGL/GLX gates remain unpassed. The final Android GLES compositor must not be confused with GeoGebra's own 3D renderer.
+
+
+## CAS implementation update
+
+The primary CAS candidate is now GeoGebra's own Android GIAC artifact, not a Linux AArch64 GIAC build. The version catalog pins `org.geogebra:giac-android:70523`; the upstream Android AAR contains `libjavagiac.so` and `libc++_shared.so`. A packaging alias from `libjavagiac.so` to the desktop loader's expected `libjavagiac64.so` may allow the existing SWIG wrappers and desktop CAS loader to remain unchanged. This still requires exact version 70523 JNI-symbol and runtime regression tests; see `GIAC_ANDROID_COMPATIBILITY_SPIKE.md`.
