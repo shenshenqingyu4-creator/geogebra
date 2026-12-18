@@ -214,3 +214,45 @@ jobs:
           name: geogebra-classic5-android-standalone-linux-arm64
           path: android-host/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+
+  probe-embedded-x11-server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: termux/termux-x11
+          ref: 707567901d8412f68eacef384b918fcb609d7dc8
+          path: termux-x11
+          submodules: recursive
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-34 build-tools;34.0.0 ndk;29.0.14206865 cmake;3.22.1"
+      - name: Install X server build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bison flex python3 patch pkg-config ninja-build
+      - name: Build Termux:X11 Android Surface-backed server
+        working-directory: termux-x11
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :lorie-app:assembleDefaultDebug
+      - name: Verify ARM64 Surface-backed X server library
+        working-directory: termux-x11
+        run: |
+          set -euo pipefail
+          apk=$(find lorie-app/build/outputs/apk -name '*.apk' -print -quit)
+          test -n "$apk"
+          unzip -l "$apk" | tee "$RUNNER_TEMP/x11-apk-contents.txt"
+          grep -q 'lib/arm64-v8a/libXlorie.so' "$RUNNER_TEMP/x11-apk-contents.txt"
+          mkdir -p "$RUNNER_TEMP/x11-probe"
+          cp "$apk" "$RUNNER_TEMP/x11-probe/termux-x11-embedded-server-build-probe.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: embedded-x11-arm64-build-probe
+          path: ${{ runner.temp }}/x11-probe/*.apk
+          if-no-files-found: error
