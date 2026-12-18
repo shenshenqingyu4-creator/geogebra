@@ -77,6 +77,16 @@ jobs:
             echo "No artifact was verified; inspect the Maven publication coordinates before integration." 
           fi
 
+      - name: Probe JOGL and GlueGen Linux ARM64 native artifacts
+        shell: bash
+        run: |
+          set +e
+          base="https://repo1.maven.org/maven2"
+          for artifact in "org/jogamp/jogl/jogl-all/2.6.0/jogl-all-2.6.0-natives-linux-aarch64.jar" "org/jogamp/gluegen/gluegen-rt/2.6.0/gluegen-rt-2.6.0-natives-linux-aarch64.jar"; do
+            echo "### $artifact" >> "$GITHUB_STEP_SUMMARY"
+            curl -fIL "$base/$artifact" 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+
       - name: Inspect resolved javagiac Java wrapper
         shell: bash
         run: |
