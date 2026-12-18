@@ -31,7 +31,6 @@ import java.util.List;
 public final class EmbeddedLinuxRuntime {
     private static final String ROOTFS_ASSET =
             "linux-runtime/geogebra-classic5-linux-arm64-runtime.tar.zst";
-    private static final String PROOT_ASSET = "linux-runtime/proot";
 
     private final Context context;
     private final File runtimeDir;
@@ -42,7 +41,7 @@ public final class EmbeddedLinuxRuntime {
         this.context = context.getApplicationContext();
         this.runtimeDir = new File(this.context.getFilesDir(), "linux-runtime");
         this.rootfsDir = new File(runtimeDir, "rootfs");
-        this.prootFile = new File(runtimeDir, "proot");
+        this.prootFile = new File(this.context.getApplicationInfo().nativeLibraryDir, "libproot.so");
     }
 
     public String install() {
@@ -61,17 +60,12 @@ public final class EmbeddedLinuxRuntime {
                 new File(rootfsDir, ".geogebra-rootfs-ready").createNewFile();
             }
 
-            if (!prootFile.isFile()) {
-                try (InputStream in = context.getAssets().open(PROOT_ASSET);
-                     FileOutputStream out = new FileOutputStream(prootFile)) {
-                    byte[] buffer = new byte[64 * 1024];
-                    int count;
-                    while ((count = in.read(buffer)) != -1) out.write(buffer, 0, count);
-                    out.getFD().sync();
-                }
-                Os.chmod(prootFile.getAbsolutePath(), 0700);
+            if (!prootFile.isFile() || !prootFile.canExecute()) {
+                throw new IOException("Android did not extract the bundled ARM64 PRoot executable "
+                        + "to nativeLibraryDir: " + prootFile);
             }
-            return "Linux ARM64 rootfs installed; PRoot executable ready. "
+            return "Linux ARM64 rootfs installed; PRoot executable ready at "
+                    + prootFile.getAbsolutePath() + ". "
                     + "Waiting for the embedded X11 display surface.";
         } catch (Exception e) {
             return "Embedded Linux runtime install failed: "
