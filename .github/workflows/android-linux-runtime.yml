@@ -264,6 +264,9 @@ jobs:
         working-directory: termux-x11
         run: |
           chmod +x gradlew
+          # Lorie's BuildConfig.APPLICATION_ID and native broadcast target must
+          # be the embedding GeoGebra package, not Termux:X11's standalone ID.
+          sed -i 's/def hostApplicationId = hostProject.android.defaultConfig.applicationId ?: hostProject.android.namespace/def hostApplicationId = "org.geogebra.androidhost"/' lorie/build.gradle
           ./gradlew --no-daemon :lorie-app:assembleDefaultDebug :lorie:bundleDebugAar
       - name: Verify ARM64 Surface-backed X server library
         working-directory: termux-x11
