@@ -3,7 +3,9 @@ package org.geogebra.androidhost;
 import android.content.Context;
 import android.util.Log;
 
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileReader;
 import java.io.IOException;
 
 /**
@@ -25,6 +27,11 @@ public final class EmbeddedX11Server {
         File socketDir = new File(sharedTmp, ".X11-unix");
         if (!socketDir.isDirectory() && !socketDir.mkdirs() && !socketDir.isDirectory()) {
             throw new IOException("Cannot create shared X11 temporary directory: " + socketDir);
+        }
+        // Remove stale endpoint files only when this process has no live server.
+        if (serverProcess == null || !serverProcess.isAlive()) {
+            new File(socketDir, "X0").delete();
+            new File(sharedTmp, ".X0-lock").delete();
         }
         return sharedTmp;
     }
@@ -54,7 +61,18 @@ public final class EmbeddedX11Server {
         builder.redirectErrorStream(true);
         builder.redirectOutput(new File(context.getFilesDir(), "geogebra-x11.log"));
         serverProcess = builder.start();
+        final File logFile = new File(context.getFilesDir(), "geogebra-x11.log");
         Log.i(TAG, "Started embedded X11 server from " + apk + " using " + sharedTmp);
+        Thread logReader = new Thread(() -> {
+            try (BufferedReader reader = new BufferedReader(new FileReader(logFile))) {
+                String line;
+                while ((line = reader.readLine()) != null) Log.i("GeoGebraX11Native", line);
+            } catch (IOException error) {
+                Log.e(TAG, "Cannot read embedded X11 server log", error);
+            }
+        }, "geogebra-x11-log");
+        logReader.setDaemon(true);
+        logReader.start();
         return serverProcess;
     }
 
