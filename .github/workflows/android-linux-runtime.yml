@@ -102,6 +102,7 @@ jobs:
             --add-exports=java.desktop/sun.awt=ALL-UNNAMED \
             --add-exports=java.desktop/sun.java2d=ALL-UNNAMED \
             --enable-native-access=ALL-UNNAMED \
+            -Djava.library.path=/opt/geogebra \
             -cp '/opt/geogebra/*:/opt/geogebra' \
             org.geogebra.desktop.GeoGebra3D "$@"
           LAUNCHER
