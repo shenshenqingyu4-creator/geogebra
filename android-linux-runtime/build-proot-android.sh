@@ -59,7 +59,7 @@ make -C proot-src/src -j"$(nproc)" \
   CC="$CC" LD="$CC" AR="$AR" STRIP="$STRIP" \
   CPPFLAGS="-D_FILE_OFFSET_BITS=64 -D_GNU_SOURCE -DARG_MAX=131072 -DVERSION=\\\"5.1.107.105\\\" -I. -I$WORK/proot-src/src -I$PREFIX/include" \
   CFLAGS="-O2 -Wall -Wextra -fPIC" \
-  LDFLAGS="-L$PREFIX/lib -Wl,-z,noexecstack"
+  LDFLAGS="-L$PREFIX/lib -Wl,-Bstatic -ltalloc -Wl,-Bdynamic -Wl,-z,noexecstack"
 
 mkdir -p "$GITHUB_WORKSPACE/proot-android-arm64"
 install -m 0755 "$WORK/proot-src/src/proot" "$GITHUB_WORKSPACE/proot-android-arm64/proot"
