@@ -97,7 +97,7 @@ public final class EmbeddedLinuxRuntime {
         StringBuilder output = new StringBuilder();
         try (BufferedReader reader = new BufferedReader(new FileReader(log))) {
             String line;
-            while ((line = reader.readLine()) != null) output.append(line).append('\\n');
+            while ((line = reader.readLine()) != null) output.append(line).append('\n');
         }
         return output.toString();
     }
